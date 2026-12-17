@@ -13,6 +13,7 @@ Esta plataforma web permite a los usuarios explorar, buscar, crear, editar y eli
 El sistema consta de:
 1. **Backend REST API**: Desarrollado en Node.js con Express, PostgreSQL / memoria y autenticación JWT.
 2. **Frontend Principal (`/frontend-vue`)**: Desarrollado con **Vue 3** (Composition API `<script setup>`), **Vite**, **Vue Router 4**, **Pinia**, y la biblioteca de componentes **PrimeVue 4**.
+3. **Frontend Móvil (`/frontend-ionic`)**: Desarrollado con **Ionic Vue**, **TypeScript**, **Pinia**, **Axios**, **Capacitor** y **Vue Router 4**, reutilizando la lógica de servicios y estado del frontend principal.
 
 ---
 
@@ -27,6 +28,9 @@ Toda la documentación metodológica del proyecto se encuentra en el directorio 
   - [Iteración 12: Catálogo de Obras, Búsqueda y Paginación Server-Side](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/12-catalogoObrasYPaging.md)
   - [Iteración 13: Detalle de Obra, Creación, Edición y Confirmación de Borrado](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/13-detalleYCrud.md)
   - [Iteración 14: Gestión del Recurso Secundario (Debates y Autoría)](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/14-debatesFront.md)
+  - [Iteración 15: Setup Frontend Ionic, TypeScript, Pinia, Axios y Capacitor](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/15-setupFrontendIonic.md)
+  - [Iteración 16: Autenticación Móvil Ionic con Guards y Persistencia](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/16-autenticacionIonic.md)
+  - [Iteración 17: Catálogo de Obras Móvil con Búsqueda, Filtros y Paginación Infinita](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/17-catalogoObrasIonic.md)
 
 ---
 
@@ -66,6 +70,19 @@ npm run dev
 ```
 *La aplicación web estará accesible en **`http://localhost:5173`**.*
 
+### 4.3. Arrancar el Frontend Móvil (Ionic Vue)
+```bash
+# En una nueva terminal, entrar al frontend Ionic
+cd frontend-ionic
+
+# Instalar dependencias
+npm install
+
+# Iniciar servidor de desarrollo Vite
+npm run dev
+```
+*La aplicación móvil estará accesible en **`http://localhost:8100`**.*
+
 ---
 
 ## 5. Variables de Configuración
@@ -82,6 +99,12 @@ SUPABASE_KEY=tu-clave-anon-o-service-role
 
 ### Frontend Vue (`frontend-vue/.env`)
 Existe una plantilla en `frontend-vue/.env.example`:
+```env
+VITE_API_BASE_URL=http://localhost:4000/api
+```
+
+### Frontend Ionic (`frontend-ionic/.env`)
+Existe una plantilla en `frontend-ionic/.env.example`:
 ```env
 VITE_API_BASE_URL=http://localhost:4000/api
 ```

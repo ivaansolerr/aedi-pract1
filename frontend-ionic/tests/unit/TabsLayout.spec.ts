@@ -49,7 +49,7 @@ describe('TabsLayout.vue y router', () => {
     expect(router.currentRoute.value.fullPath).toBe('/tabs/home');
 
     await router.push('/tabs/works');
-    expect(router.currentRoute.value.name).toBe('WorksPlaceholder');
+    expect(router.currentRoute.value.name).toBe('Works');
 
     await router.push('/tabs/account');
     expect(router.currentRoute.value.name).toBe('Account');

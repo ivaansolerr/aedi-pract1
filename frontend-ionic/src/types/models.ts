@@ -37,6 +37,23 @@ export interface Pagination {
   totalPages: number;
 }
 
+export interface WorkFilters {
+  title: string;
+  type: string;
+  genre: string;
+  release_year: string;
+}
+
+export interface WorksQuery extends Partial<WorkFilters> {
+  page: number;
+  limit: number;
+}
+
+export interface WorksResponse {
+  works: Work[];
+  pagination: Pagination;
+}
+
 export interface HealthStatus {
   available: boolean;
   status: string;

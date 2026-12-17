@@ -3,6 +3,7 @@
 ## Herramientas usadas
     - Gemini
     - Antigravity
+    - Codex
 
 ## Uso principal
     - Planificación de iteraciones
@@ -21,6 +22,9 @@
     - Implementación de la ficha de detalle y ciclo CRUD completo de obras con validaciones y confirmación modal (Iteración 13)
     - Implementación de la gestión del recurso secundario: debates en la ficha de obra con control estricto de autoría y paginación (Iteración 14)
     - Documentación completa de la arquitectura frontend en ARCHITECTURE.md y guía de pruebas End-to-End en E2E_TEST_RUN.md
+    - Setup del frontend móvil Ionic Vue con TypeScript, Pinia, Axios, Capacitor y autenticación (Iteración 15)
+    - Autenticación móvil Ionic con guards de navegación y persistencia de sesión (Iteración 16)
+    - Catálogo de obras móvil Ionic con búsqueda, filtros combinados, paginación infinita, refresco y reintento (Iteración 17)
 
 # Partes modificadas manualmente
     - Nombres de los elementos de la base de datos
@@ -30,6 +34,11 @@
     - Inclusión de mocks específicos (workService.getWorks, debateService.getDebatesByWork) para interceptar peticiones de red asíncronas en onMounted
     - Adición de bloque try/catch en onMounted de WorkDetailView para evitar errores de promesa no controlados en respuestas 404
     - Inicialización y siembra automática de usuario de prueba y catálogo demo en server.js
+    - Umbrales de debounce y gestión de eventos Ionic (InfiniteScroll/Refresher) para evitar peticiones duplicadas y garantizar reintento en página fallida (Iteración 17)
+    - Selectores de prueba Playwright por rol/etiqueta accesible para campos de género y año (Iteración 17)
+    - Inicio de carga antes de renderizar la vista para evitar parpadeo de estado vacío (Iteración 17)
+    - Configuración Vite: migración a `import.meta.dirname` (pendiente en `vite.config.ts`)
+    - Redacción completa de SPEC y validación de coherencia con arquitectura y requisitos
 
 # Problemas encontrados con la IA
     - La IA generaba pruebas de componentes montando vistas que requerían servicios de Toast y confirmación sin registrar los plugins de PrimeVue correspondientes en el wrapper de test.
