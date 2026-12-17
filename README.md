@@ -13,7 +13,7 @@ Esta plataforma web permite a los usuarios explorar, buscar, crear, editar y eli
 El sistema consta de:
 1. **Backend REST API**: Desarrollado en Node.js con Express, PostgreSQL / memoria y autenticación JWT.
 2. **Frontend Principal (`/frontend-vue`)**: Desarrollado con **Vue 3** (Composition API `<script setup>`), **Vite**, **Vue Router 4**, **Pinia**, y la biblioteca de componentes **PrimeVue 4**.
-3. **Frontend Móvil (`/frontend-ionic`)**: Desarrollado con **Ionic Vue**, **TypeScript**, **Pinia**, **Axios**, **Capacitor** y **Vue Router 4**, reutilizando la lógica de servicios y estado del frontend principal.
+3. **Frontend Móvil (`/frontend-ionic`)**: Desarrollado con **Ionic Vue**, **TypeScript**, **Pinia** y **Axios**. El catálogo y la ficha son públicos y el inicio de sesión habilita la creación, edición y eliminación de obras.
 
 ---
 
@@ -31,12 +31,16 @@ Toda la documentación metodológica del proyecto se encuentra en el directorio 
   - [Iteración 15: Setup Frontend Ionic, TypeScript, Pinia, Axios y Capacitor](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/15-setupFrontendIonic.md)
   - [Iteración 16: Autenticación Móvil Ionic con Guards y Persistencia](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/16-autenticacionIonic.md)
   - [Iteración 17: Catálogo de Obras Móvil con Búsqueda, Filtros y Paginación Infinita](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/17-catalogoObrasIonic.md)
+  - [Iteración 18: Detalle de obra en Ionic](docs/iterations/18-detalleObraIonic.md)
+  - [Iteración 19: Creación y edición de obras en Ionic](docs/iterations/19-creacionEdicionObrasIonic.md)
+  - [Iteración 20: Eliminación de obras en Ionic](docs/iterations/20-eliminacionObrasIonic.md)
+  - [Iteración 21: Validación integral de Ionic](docs/iterations/21-validacionIntegralIonic.md)
 
 ---
 
 ## 3. Prerrequisitos
 
-- **Node.js**: Versión 18.x o superior (`node -v`).
+- **Node.js**: 20.19.x o posterior dentro de la rama 20, o 22.12.0 o posterior, según el requisito de Vite en Ionic (`node -v`).
 - **npm**: Versión 9.x o superior (`npm -v`).
 
 ---
@@ -82,6 +86,14 @@ npm install
 npm run dev
 ```
 *La aplicación móvil estará accesible en **`http://localhost:8100`**.*
+
+Para abrir Ionic desde un móvil de la misma red, deja Express en ejecución y usa la IP local del equipo que lo ejecuta. Abre otra terminal en `frontend-ionic` con esa misma IP en la URL de la API. Sustituye `IP_DEL_EQUIPO` por la dirección real.
+
+```bash
+VITE_API_BASE_URL=http://IP_DEL_EQUIPO:4000/api npm run dev -- --host 0.0.0.0
+```
+
+En el navegador del dispositivo, abre `http://IP_DEL_EQUIPO:8100`. La tarjeta **Estado del servidor** debe mostrar **Backend conectado**. En un emulador Android estándar puedes usar `10.0.2.2` en ambas URLs para acceder al anfitrión.
 
 ---
 
@@ -132,13 +144,9 @@ El proyecto cuenta con **62 pruebas unitarias y de integración** distribuidas e
 ```bash
 cd frontend-vue
 npm test
+npm run build
 ```
 *Resultado: **14/14 test suites superadas, 62/62 tests pasando (100%)**.*
-
-Para ejecutar con cobertura o en modo UI:
-```bash
-npm run test:run
-```
 
 ### 7.2. Pruebas Automatizadas del Backend
 ```bash
@@ -148,6 +156,21 @@ npm test
 
 ### 7.3. Pruebas Manuales End-to-End con Backend Real
 El recorrido completo del flujo funcional (Login -> Crear Obra -> Localizar en catálogo con búsqueda y paginación -> Consultar detalle -> Crear debate -> Eliminar debate -> Editar obra -> Eliminar obra con confirmación -> Logout) está documentado paso a paso con tabla de resultados en [**`docs/E2E_TEST_RUN.md`**](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/E2E_TEST_RUN.md).
+
+### 7.4. Pruebas de Ionic
+
+Instala las dependencias de `backend`, `frontend-ionic` y `frontend-vue` para ejecutar la regresión completa. Los comandos de Ionic se ejecutan desde `frontend-ionic`.
+
+```bash
+npx playwright install chromium
+npm run lint
+npm run build
+npm run test:unit
+npm run test:e2e
+npm run test:e2e:real
+```
+
+`test:e2e` ejecuta la suite con peticiones interceptadas. `test:e2e:real` levanta un Express aislado con base en memoria y ambos frontends en la interfaz local. Usa los puertos 4400, 8210 y 5273, configurables con `E2E_BACKEND_PORT`, `E2E_IONIC_PORT` y `E2E_VUE_PORT`. Los recorridos y resultados están en [E2E_TEST_RUN_IONIC.md](docs/E2E_TEST_RUN_IONIC.md).
 
 ---
 

@@ -26,15 +26,15 @@
 
   --ion-color-success: #16a34a;
   --ion-color-success-rgb: 22, 163, 74;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-contrast: #121212;
+  --ion-color-success-contrast-rgb: 18, 18, 18;
   --ion-color-success-shade: #138f41;
   --ion-color-success-tint: #2dac5c;
 
   --ion-color-warning: #d97706;
   --ion-color-warning-rgb: 217, 119, 6;
-  --ion-color-warning-contrast: #ffffff;
-  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-contrast: #121212;
+  --ion-color-warning-contrast-rgb: 18, 18, 18;
   --ion-color-warning-shade: #bf6905;
   --ion-color-warning-tint: #dd851f;
 
@@ -44,4 +44,15 @@
   --ion-color-danger-contrast-rgb: 255, 255, 255;
   --ion-color-danger-shade: #c22121;
   --ion-color-danger-tint: #e03c3c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-color-danger: #f87171;
+    --ion-color-danger-rgb: 248, 113, 113;
+    --ion-color-danger-contrast: #121212;
+    --ion-color-danger-contrast-rgb: 18, 18, 18;
+    --ion-color-danger-shade: #da6363;
+    --ion-color-danger-tint: #f97f7f;
+  }
 }

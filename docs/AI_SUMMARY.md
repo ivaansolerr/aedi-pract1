@@ -25,6 +25,10 @@
     - Setup del frontend móvil Ionic Vue con TypeScript, Pinia, Axios, Capacitor y autenticación (Iteración 15)
     - Autenticación móvil Ionic con guards de navegación y persistencia de sesión (Iteración 16)
     - Catálogo de obras móvil Ionic con búsqueda, filtros combinados, paginación infinita, refresco y reintento (Iteración 17)
+    - Detalle público de obras con navegación móvil, acceso directo por URL y gestión de carga y errores (Iteración 18)
+    - Creación y edición de obras con autenticación, validación y sincronización del catálogo (Iteración 19)
+    - Eliminación con menú de acciones, confirmación y sincronización del detalle y la paginación (Iteración 20)
+    - Validación integral con Codex, incluyendo Playwright contra Express, regresión del frontend Vue y registro de resultados en [E2E_TEST_RUN_IONIC.md](E2E_TEST_RUN_IONIC.md) (Iteración 21)
 
 # Partes modificadas manualmente
     - Nombres de los elementos de la base de datos

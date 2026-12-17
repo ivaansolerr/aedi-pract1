@@ -33,6 +33,7 @@ npm-debug.log*
 
 # Playwright
 /test-results/
+/test-results-real/
 /playwright-report/
 /blob-report/
 /playwright/.cache/

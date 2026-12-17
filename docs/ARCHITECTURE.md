@@ -90,6 +90,16 @@ La arquitectura del frontend desacopla estrictamente la capa de presentación, l
 
 ---
 
+## Frontend móvil (Ionic Vue)
+
+- `frontend-ionic/src/router/index.ts` usa Vue Router con los outlets de Ionic. Las pestañas Inicio, Obras y Cuenta comparten `TabsLayout.vue`. El catálogo y el detalle admiten acceso público y directo. Las rutas de creación, edición y sesión privada requieren autenticación.
+- `src/services/api.ts` configura Axios a partir de `VITE_API_BASE_URL`, añade el JWT y notifica al store de autenticación ante un `401`. `src/stores/auth.ts` conserva la sesión en `localStorage`, la comprueba con `GET /api/auth/me` al arrancar y la limpia al cerrar sesión o caducar.
+- `src/stores/works.ts` centraliza catálogo, búsqueda, filtros, paginación y detalle. La API calcula los resultados y metadatos de paginación. Después de crear, editar o eliminar se sincronizan las páginas cargadas con los filtros activos. Los contadores de petición descartan respuestas obsoletas.
+- `WorksPage.vue` ofrece búsqueda, filtros, refresco y scroll infinito. `WorkDetailPage.vue` presenta la ficha y, con sesión iniciada, las acciones de edición y eliminación. `WorkFormPage.vue` comparte los campos y validaciones de creación y edición. El tema oscuro sigue la preferencia del sistema.
+- Playwright usa dos configuraciones. `playwright.config.ts` verifica la interfaz con respuestas controladas y `playwright.real.config.ts` arranca Express con una base en memoria y comprueba los contratos HTTP y la persistencia desde Ionic y el frontend Vue anterior.
+
+---
+
 ## Tablas de la Base de Datos
 
 ### users
@@ -213,11 +223,17 @@ La arquitectura del frontend desacopla estrictamente la capa de presentación, l
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
+├── frontend-ionic/          # Frontend móvil Ionic Vue
+│   ├── src/                 # Vistas, router, servicios Axios, stores Pinia y tema
+│   ├── tests/               # Vitest, Playwright con mocks y Playwright contra Express
+│   ├── playwright.config.ts
+│   └── playwright.real.config.ts
 ├── docs/                    # Documentación de la metodología SDD
-│   ├── iterations/          # Iteraciones 11 a 14 (SPEC, PLAN, TEST_PLAN, AI_LOG, COMMITS)
+│   ├── iterations/          # Especificaciones, planes y registros de las iteraciones
 │   ├── ARCHITECTURE.md      # Arquitectura global backend y frontend
 │   ├── PROJECT_SPEC.md      # Especificación general del proyecto
 │   ├── AI_SUMMARY.md        # Registro acumulado del uso de IA
-│   └── E2E_TEST_RUN.md      # Guía de comprobación y ejecución del flujo E2E real
+│   ├── E2E_TEST_RUN.md      # Recorrido del frontend Vue original
+│   └── E2E_TEST_RUN_IONIC.md # Entorno y resultados de la validación móvil
 └── README.md                # Instrucciones de arranque, tests, credenciales y rúbrica
 ```

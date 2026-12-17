@@ -399,8 +399,8 @@ onBeforeRouteUpdate(confirmLeave);
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
   border-radius: 0.5rem;
-  background: var(--ion-color-danger-light, #fce4ec);
-  color: var(--ion-color-danger, #c62828);
+  background: rgba(var(--ion-color-danger-rgb), 0.1);
+  color: var(--ion-text-color);
   font-size: 0.9rem;
 }
 </style>

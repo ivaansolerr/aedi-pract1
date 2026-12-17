@@ -154,4 +154,4 @@ Las pruebas unitarias se harán con Vitest y Vue Test Utils, las de navegación 
 
 ## COMMITS RELACIONADOS
 
-- Iteración 20 pendiente de commit.
+- "58e7be6030e647ae58a38e4889458fd451d94f28"
