@@ -62,17 +62,18 @@ test('loads more works on mobile and resets combined server filters', async ({ p
   });
 
   await page.goto('/tabs/works');
+  await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
   await expect(page.getByText('Obra 6', { exact: true })).toBeVisible();
-  await expect(page.locator('ion-card')).toHaveCount(6);
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(6);
   const scroll = page.locator('ion-content .inner-scroll');
   await scroll.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
   await expect(page.getByText('Dune', { exact: true })).toBeVisible();
-  await expect(page.locator('ion-card')).toHaveCount(7);
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(7);
 
   await page.getByPlaceholder('Buscar por título').fill('Dune');
-  await expect(page.locator('ion-card')).toHaveCount(1);
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(1);
   await page.locator('ion-select').click();
   await page.getByRole('radio', { name: 'Libro' }).click();
   await page.getByRole('button', { name: 'OK' }).click();
@@ -97,7 +98,7 @@ test('loads more works on mobile and resets combined server filters', async ({ p
 
   await page.getByRole('button', { name: 'Restablecer filtros' }).click();
   await expect(page.getByText('Obra 1', { exact: true })).toBeVisible();
-  await expect(page.locator('ion-card')).toHaveCount(6);
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(6);
 });
 
 test('handles mobile login, private route guard, logout and blocks back navigation', async ({ page }) => {
@@ -147,4 +148,103 @@ test('handles mobile login, private route guard, logout and blocks back navigati
   // Intentar volver atrás no debe mostrar contenido privado
   await page.goBack();
   await expect(page).not.toHaveURL(/\/tabs\/account\/session$/);
+});
+
+test('catalogo -> detalle -> recarga URL -> volver conserva estado', async ({ page }) => {
+  const works = [
+    {
+      id: '1',
+      title: 'Dune',
+      type: 'book',
+      genre: 'Ciencia ficción',
+      release_year: 1965,
+      synopsis: 'Sinopsis de Dune.',
+    },
+    {
+      id: '2',
+      title: 'Fundación',
+      type: 'book',
+      genre: 'Ciencia ficción',
+      release_year: 1951,
+      synopsis: 'Sinopsis de Fundación.',
+    },
+  ];
+  await page.route(/\/api\/works(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: { works, pagination: { total: works.length, page: 1, limit: 6, totalPages: 1 } },
+    }),
+  );
+  await page.route('**/api/works/1', (route) =>
+    route.fulfill({
+      json: { ...works[0], duration: '412 páginas', created_at: '2024-01-15T10:00:00Z' },
+    }),
+  );
+
+  await page.goto('/tabs/works');
+  await expect(page.getByRole('heading', { name: 'Catálogo de obras' })).toBeVisible();
+  await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(2);
+
+  // Click en la primera tarjeta para ir al detalle
+  await page.locator('[data-testid="works-catalogue"] ion-card').first().click();
+  await expect(page).toHaveURL(/\/tabs\/works\/1$/);
+  // En la página de detalle, el título está en ion-title de la toolbar (filtrar por el que contiene Dune)
+  await expect(page.locator('ion-title').filter({ hasText: 'Dune' })).toBeVisible();
+  await expect(page.getByText('Libro · Ciencia ficción · 1965')).toBeVisible();
+
+  // Recarga la URL directamente (simula F5 o acceso directo)
+  await page.reload();
+  await expect(page).toHaveURL(/\/tabs\/works\/1$/);
+  await expect(page.locator('ion-title').filter({ hasText: 'Dune' })).toBeVisible();
+
+  // Volver al catálogo usando el botón back de la toolbar
+  await page.locator('ion-back-button').click();
+  await expect(page).toHaveURL(/\/tabs\/works$/);
+  // Estado conservado: la lista sigue intacta con 2 tarjetas
+  await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(2);
+});
+
+test('navegación móvil: pestaña Obras -> detalle -> volver (toolbar back) -> lista intacta', async ({ page }) => {
+  const works = Array.from({ length: 5 }, (_, index) => ({
+    id: String(index + 1),
+    title: `Obra ${index + 1}`,
+    type: 'book',
+    genre: 'Fantasía',
+    release_year: 2000 + index,
+    synopsis: `Sinopsis de la obra ${index + 1}.`,
+  }));
+  await page.route(/\/api\/works(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: { works, pagination: { total: works.length, page: 1, limit: 6, totalPages: 1 } },
+    }),
+  );
+  await page.route('**/api/works/3', (route) =>
+    route.fulfill({
+      json: { ...works[2], duration: '300 páginas', created_at: '2024-02-01T12:00:00Z' },
+    }),
+  );
+
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/tabs\/home$/);
+
+  // Navegar a la pestaña Obras
+  await page.getByRole('tab', { name: 'Obras' }).click();
+  await expect(page).toHaveURL(/\/tabs\/works$/);
+  // Esperar a que carguen las tarjetas (scope al catálogo de obras)
+  await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(5);
+
+  // Click en la tercera tarjeta
+  await page.locator('[data-testid="works-catalogue"] ion-card').nth(2).click();
+  await expect(page).toHaveURL(/\/tabs\/works\/3$/);
+  await expect(page.locator('ion-title').filter({ hasText: 'Obra 3' })).toBeVisible();
+
+  // Volver usando el botón back de la toolbar (navegación móvil)
+  await page.locator('ion-back-button').click();
+  await expect(page).toHaveURL(/\/tabs\/works$/);
+
+  // La lista debe estar intacta con 5 tarjetas (estado conservado)
+  await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
+  await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(5);
 });

@@ -21,6 +21,12 @@ export const useWorksStore = defineStore('works', () => {
   let latestRequest = 0;
   let failedMode: LoadMode | null = null;
 
+  // Detail state
+  const currentWork = ref<Work | null>(null);
+  const loadingDetail = ref<boolean>(false);
+  const errorDetail = ref<string | null>(null);
+  let latestDetailRequest = 0;
+
   async function load(mode: LoadMode): Promise<void> {
     if (mode === 'more' && (loading.value || !hasMore.value)) {
       return;
@@ -82,6 +88,40 @@ export const useWorksStore = defineStore('works', () => {
     }
   }
 
+  async function fetchWorkById(id: string): Promise<void> {
+    const request = ++latestDetailRequest;
+    loadingDetail.value = true;
+    errorDetail.value = null;
+
+    try {
+      const work = await workService.getWorkById(id);
+      if (request === latestDetailRequest) {
+        currentWork.value = work;
+      }
+    } catch (err: unknown) {
+      if (request === latestDetailRequest) {
+        currentWork.value = null;
+        const status = (err as { response?: { status?: number } }).response?.status;
+        if (status === 404) {
+          errorDetail.value = 'Obra no encontrada';
+        } else {
+          errorDetail.value = 'No se pudo cargar la obra. Comprueba tu conexión e inténtalo de nuevo.';
+        }
+      }
+    } finally {
+      if (request === latestDetailRequest) {
+        loadingDetail.value = false;
+      }
+    }
+  }
+
+  function clearCurrentWork(): void {
+    currentWork.value = null;
+    errorDetail.value = null;
+  }
+
+  const currentWorkId = computed(() => currentWork.value?.id ?? null);
+
   return {
     works,
     filters,
@@ -95,5 +135,11 @@ export const useWorksStore = defineStore('works', () => {
     refresh,
     loadMore,
     retry,
+    currentWork,
+    loadingDetail,
+    errorDetail,
+    fetchWorkById,
+    clearCurrentWork,
+    currentWorkId,
   };
 });

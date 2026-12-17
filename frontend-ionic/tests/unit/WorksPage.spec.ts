@@ -1,7 +1,8 @@
-import { IonInfiniteScroll, IonInfiniteScrollContent, IonInput, IonSelect, IonicVue } from '@ionic/vue';
+import { IonicVue, IonSelect, IonInput, IonInfiniteScroll, IonInfiniteScrollContent } from '@ionic/vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createRouter, createWebHistory } from 'vue-router';
 
 import { workService } from '@/services/workService';
 import type { WorksResponse } from '@/types/models';
@@ -24,7 +25,19 @@ const catalogue: WorksResponse = {
 };
 
 function renderCatalogue() {
-  return mount(WorksPage, { global: { plugins: [createPinia(), IonicVue] } });
+  const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+      { path: '/tabs/works', name: 'Works', component: WorksPage },
+      { path: '/tabs/works/:id', name: 'WorkDetail', component: { template: '<div>Detail</div>' } },
+    ],
+  });
+  return mount(WorksPage, {
+    global: {
+      plugins: [createPinia(), IonicVue, router],
+      components: { IonSelect, IonInput, IonInfiniteScroll, IonInfiniteScrollContent },
+    },
+  });
 }
 
 describe('WorksPage', () => {
@@ -135,5 +148,18 @@ describe('WorksPage', () => {
     await flushPromises();
     expect(completeRefresh).toHaveBeenCalledTimes(2);
     expect(wrapper.get('[role="alert"]').text()).toContain('No se pudo cargar');
+  });
+
+  it('click en tarjeta navega a detalle con id correcto', async () => {
+    const _get = vi.spyOn(workService, 'getWorks').mockResolvedValue(catalogue);
+    const wrapper = renderCatalogue();
+    await flushPromises();
+
+    const card = wrapper.get('ion-card');
+    await card.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.vm.$route.name).toBe('WorkDetail');
+    expect(wrapper.vm.$route.params.id).toBe('1');
   });
 });

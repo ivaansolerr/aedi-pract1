@@ -7,6 +7,7 @@ import HomePage from '@/views/HomePage.vue';
 import LoginPage from '@/views/LoginPage.vue';
 import PrivateSessionPage from '@/views/PrivateSessionPage.vue';
 import TabsLayout from '@/views/TabsLayout.vue';
+import WorkDetailPage from '@/views/WorkDetailPage.vue';
 import WorksPage from '@/views/WorksPage.vue';
 
 export const routes: RouteRecordRaw[] = [
@@ -37,6 +38,11 @@ export const routes: RouteRecordRaw[] = [
         path: 'works',
         name: 'Works',
         component: WorksPage,
+      },
+      {
+        path: 'works/:id',
+        name: 'WorkDetail',
+        component: WorkDetailPage,
       },
       {
         path: 'account',

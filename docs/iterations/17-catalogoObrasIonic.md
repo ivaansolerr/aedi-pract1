@@ -129,4 +129,4 @@ El catálogo público de Ionic consume `GET /api/works` con búsqueda por títul
 
 ## COMMITS RELACIONADOS
 
-Pendiente de autorización para crear el commit.
+- "47693b658d26a82bdbdb45b77127add81c24c158"

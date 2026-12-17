@@ -11,7 +11,7 @@
         <ion-refresher-content />
       </ion-refresher>
 
-      <div class="catalogue ion-padding">
+      <div class="catalogue ion-padding" data-testid="works-catalogue">
         <h1>Catálogo de obras</h1>
         <ion-searchbar
           :value="title"
@@ -62,7 +62,16 @@
           }}
         </p>
 
-        <ion-card v-for="work in store.works" :key="work.id">
+        <ion-card
+          v-for="work in store.works"
+          :key="work.id"
+          class="work-card"
+          @click="goToDetail(work.id)"
+          role="button"
+          tabindex="0"
+          @keyup.enter="goToDetail(work.id)"
+          @keyup.space.prevent="goToDetail(work.id)"
+        >
           <ion-card-header>
             <ion-card-title>{{ work.title }}</ion-card-title>
             <ion-card-subtitle
@@ -109,9 +118,11 @@ import {
 } from '@ionic/vue';
 import type { InfiniteScrollCustomEvent, RefresherCustomEvent, SearchbarCustomEvent } from '@ionic/vue';
 import { computed, onUnmounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useWorksStore } from '@/stores/works';
 
+const router = useRouter();
 const workTypes: Record<string, string> = { movie: 'Película', series: 'Serie', book: 'Libro' };
 const store = useWorksStore();
 const title = ref(store.filters.title);
@@ -150,6 +161,10 @@ function resetFilters(): void {
   genre.value = '';
   year.value = '';
   void store.resetFilters();
+}
+
+function goToDetail(id: string): void {
+  router.push({ name: 'WorkDetail', params: { id } });
 }
 
 async function retry(): Promise<void> {
@@ -207,6 +222,20 @@ ion-searchbar {
 
 ion-card {
   margin-inline: 0;
+}
+
+.work-card {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.work-card:hover {
+  background: var(--ion-color-step-100, #f5f5f5);
+}
+
+.work-card:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ion-color-primary, #3880ff);
 }
 
 .synopsis {

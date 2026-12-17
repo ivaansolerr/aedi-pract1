@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { workService } from '@/services/workService';
 import { useWorksStore } from '@/stores/works';
-import type { WorksResponse } from '@/types/models';
+import type { WorksResponse, Work } from '@/types/models';
 
 function response(ids: string[], page: number, totalPages: number): WorksResponse {
   return {
@@ -17,6 +17,18 @@ function response(ids: string[], page: number, totalPages: number): WorksRespons
       synopsis: 'Sinopsis',
     })),
     pagination: { total: totalPages ? 8 : 0, page, limit: 6, totalPages },
+  };
+}
+
+function work(id: string): Work {
+  return {
+    id,
+    title: id,
+    type: 'book',
+    genre: 'Ficción',
+    release_year: 1965,
+    duration: '200',
+    synopsis: 'Sinopsis',
   };
 }
 
@@ -100,5 +112,67 @@ describe('useWorksStore', () => {
     await store.refresh();
     expect(get).toHaveBeenLastCalledWith(expect.objectContaining({ genre: 'Ficción', page: 1 }));
     expect(store.works.map(({ id }) => id)).toEqual(['C']);
+  });
+
+  describe('fetchWorkById', () => {
+    it('carga obra y expone en currentWork', async () => {
+      vi.spyOn(workService, 'getWorkById').mockResolvedValue(work('Dune'));
+      const store = useWorksStore();
+
+      await store.fetchWorkById('123');
+      expect(store.currentWork).toEqual(work('Dune'));
+      expect(store.loadingDetail).toBe(false);
+      expect(store.errorDetail).toBeNull();
+    });
+
+    it('con 404 setea errorDetail y currentWork = null', async () => {
+      vi.spyOn(workService, 'getWorkById').mockRejectedValue({ response: { status: 404 } });
+      const store = useWorksStore();
+
+      await store.fetchWorkById('999');
+      expect(store.currentWork).toBeNull();
+      expect(store.errorDetail).toBe('Obra no encontrada');
+      expect(store.loadingDetail).toBe(false);
+    });
+
+    it('con error de red setea errorDetail reintentable', async () => {
+      vi.spyOn(workService, 'getWorkById').mockRejectedValue(new Error('Network Error'));
+      const store = useWorksStore();
+
+      await store.fetchWorkById('123');
+      expect(store.currentWork).toBeNull();
+      expect(store.errorDetail).toBe('No se pudo cargar la obra. Comprueba tu conexión e inténtalo de nuevo.');
+      expect(store.loadingDetail).toBe(false);
+    });
+
+    it('navegación rápida entre dos ids: solo la última petición gana', async () => {
+      const slow = Promise.withResolvers<Work>();
+      const fast = Promise.withResolvers<Work>();
+      vi.spyOn(workService, 'getWorkById').mockReturnValueOnce(slow.promise).mockReturnValueOnce(fast.promise);
+      const store = useWorksStore();
+
+      const first = store.fetchWorkById('slow');
+      const second = store.fetchWorkById('fast');
+      slow.resolve(work('slow'));
+      fast.resolve(work('fast'));
+      await first;
+      await second;
+
+      expect(store.currentWork).toEqual(work('fast'));
+    });
+
+    it('al cambiar route.params.id sin salir, recarga la nueva obra', async () => {
+      const get = vi.spyOn(workService, 'getWorkById').mockResolvedValue(work('first'));
+      const store = useWorksStore();
+
+      await store.fetchWorkById('first');
+      expect(store.currentWork).toEqual(work('first'));
+
+      get.mockResolvedValue(work('second'));
+      await store.fetchWorkById('second');
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(get).toHaveBeenLastCalledWith('second');
+      expect(store.currentWork).toEqual(work('second'));
+    });
   });
 });
