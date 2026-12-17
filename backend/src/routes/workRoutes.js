@@ -6,7 +6,7 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-router.post('/', create);
+router.post('/', authMiddleware, create);
 router.get('/', getAll);
 router.get('/:id', getOne);
 router.put('/:id', authMiddleware, update);

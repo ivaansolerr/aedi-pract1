@@ -175,4 +175,92 @@ describe('useWorksStore', () => {
       expect(store.currentWork).toEqual(work('second'));
     });
   });
+
+  describe('createWork', () => {
+    it('carga el catálogo actualizado tras crear una obra', async () => {
+      const newWork = work('Nueva Obra');
+      newWork.id = 'new-123';
+      vi.spyOn(workService, 'createWork').mockResolvedValue(newWork);
+      vi.spyOn(workService, 'getWorks').mockResolvedValue({
+        works: [newWork],
+        pagination: { total: 1, page: 1, limit: 6, totalPages: 1 },
+      });
+      const store = useWorksStore();
+
+      const result = await store.createWork({
+        title: 'Nueva Obra',
+        type: 'book',
+        genre: 'Ficción',
+        release_year: 2020,
+        duration: '200',
+        synopsis: 'Sinopsis nueva.',
+      });
+
+      expect(result).toEqual(newWork);
+      expect(store.works.map(({ id }) => id)).toEqual(['new-123']);
+      expect(store.pagination.total).toBe(1);
+      expect(store.saving).toBe(false);
+      expect(store.saveError).toBeNull();
+    });
+
+    it('con error conserva saving=false y saveError y permite reintentar', async () => {
+      vi.spyOn(workService, 'createWork').mockRejectedValue({ response: { data: { message: 'Error del servidor.' } } });
+      const store = useWorksStore();
+
+      const result = await store.createWork({
+        title: 'Nueva Obra',
+        type: 'book',
+        genre: 'Ficción',
+        release_year: 2020,
+        duration: '200',
+        synopsis: 'Sinopsis nueva.',
+      });
+
+      expect(result).toBeNull();
+      expect(store.saving).toBe(false);
+      expect(store.saveError).toBe('Error del servidor.');
+    });
+  });
+
+  describe('updateWork', () => {
+    it('conserva los filtros y las páginas cargadas al editar una obra que sale del filtro', async () => {
+      const existingWork = work('123');
+      const updatedWork = { ...existingWork, genre: 'Drama' };
+      const get = vi
+        .spyOn(workService, 'getWorks')
+        .mockResolvedValueOnce({ ...response(['A'], 1, 2), works: [existingWork, work('A')] })
+        .mockResolvedValueOnce(response(['B'], 2, 2))
+        .mockResolvedValueOnce(response(['A', 'B'], 1, 2))
+        .mockResolvedValueOnce(response(['C'], 2, 2));
+      vi.spyOn(workService, 'updateWork').mockResolvedValue(updatedWork);
+      const store = useWorksStore();
+      await store.setFilters({ genre: 'Ficción' });
+      await store.loadMore();
+      store.currentWork = existingWork;
+
+      const result = await store.updateWork('123', { genre: 'Drama' });
+
+      expect(result).toEqual(updatedWork);
+      expect(get).toHaveBeenNthCalledWith(3, expect.objectContaining({ genre: 'Ficción', page: 1 }));
+      expect(get).toHaveBeenNthCalledWith(4, expect.objectContaining({ genre: 'Ficción', page: 2 }));
+      expect(store.works.map(({ id }) => id)).toEqual(['A', 'B', 'C']);
+      expect(store.pagination.page).toBe(2);
+      expect(store.currentWork).toEqual(updatedWork);
+      expect(store.saving).toBe(false);
+      expect(store.saveError).toBeNull();
+    });
+
+    it('con error conserva saving=false y saveError', async () => {
+      vi.spyOn(workService, 'updateWork').mockRejectedValue({
+        response: { data: { message: 'Error al actualizar.' } },
+      });
+      const store = useWorksStore();
+
+      const result = await store.updateWork('123', { title: 'Obra Fallida' });
+
+      expect(result).toBeNull();
+      expect(store.saving).toBe(false);
+      expect(store.saveError).toBe('Error al actualizar.');
+    });
+  });
 });

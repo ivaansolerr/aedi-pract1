@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 test('visits the app root url and navigates through mobile tabs', async ({ page }) => {
@@ -176,7 +177,7 @@ test('catalogo -> detalle -> recarga URL -> volver conserva estado', async ({ pa
   );
   await page.route('**/api/works/1', (route) =>
     route.fulfill({
-      json: { ...works[0], duration: '412 páginas', created_at: '2024-01-15T10:00:00Z' },
+      json: { work: { ...works[0], duration: '412 páginas', created_at: '2024-01-15T10:00:00Z' } },
     }),
   );
 
@@ -190,7 +191,8 @@ test('catalogo -> detalle -> recarga URL -> volver conserva estado', async ({ pa
   await expect(page).toHaveURL(/\/tabs\/works\/1$/);
   // En la página de detalle, el título está en ion-title de la toolbar (filtrar por el que contiene Dune)
   await expect(page.locator('ion-title').filter({ hasText: 'Dune' })).toBeVisible();
-  await expect(page.getByText('Libro · Ciencia ficción · 1965')).toBeVisible();
+  await expect(page.getByText('Sinopsis de Dune.', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('412 páginas')).toBeVisible();
 
   // Recarga la URL directamente (simula F5 o acceso directo)
   await page.reload();
@@ -221,7 +223,7 @@ test('navegación móvil: pestaña Obras -> detalle -> volver (toolbar back) -> 
   );
   await page.route('**/api/works/3', (route) =>
     route.fulfill({
-      json: { ...works[2], duration: '300 páginas', created_at: '2024-02-01T12:00:00Z' },
+      json: { work: { ...works[2], duration: '300 páginas', created_at: '2024-02-01T12:00:00Z' } },
     }),
   );
 
@@ -247,4 +249,216 @@ test('navegación móvil: pestaña Obras -> detalle -> volver (toolbar back) -> 
   // La lista debe estar intacta con 5 tarjetas (estado conservado)
   await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
   await expect(page.locator('[data-testid="works-catalogue"] ion-card')).toHaveCount(5);
+});
+
+test('visitante no ve FAB ni botón editar en detalle', async ({ page }) => {
+  const works = [
+    {
+      id: '1',
+      title: 'Dune',
+      type: 'book',
+      genre: 'Ciencia ficción',
+      release_year: 1965,
+      synopsis: 'Sinopsis de Dune.',
+    },
+  ];
+  await page.route(/\/api\/works(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: { works, pagination: { total: works.length, page: 1, limit: 6, totalPages: 1 } },
+    }),
+  );
+  await page.route('**/api/works/1', (route) =>
+    route.fulfill({
+      json: { work: { ...works[0], duration: '412 páginas', created_at: '2024-01-15T10:00:00Z' } },
+    }),
+  );
+
+  await page.goto('/tabs/works');
+  await page.waitForSelector('[data-testid="works-catalogue"] ion-card', { state: 'attached', timeout: 5000 });
+
+  // Visitante no ve FAB (botón crear)
+  await expect(page.locator('[data-testid="create-work-fab"]')).not.toBeVisible();
+
+  // Ir al detalle
+  await page.locator('[data-testid="works-catalogue"] ion-card').first().click();
+  await expect(page).toHaveURL(/\/tabs\/works\/1$/);
+
+  // Visitante no ve botón editar en detalle
+  await expect(page.locator('[data-testid="edit-work-button"]')).not.toBeVisible();
+  for (const path of ['/tabs/works/new', '/tabs/works/1/edit']) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/login?redirect=' + path);
+  }
+});
+
+const existingWork = {
+  id: '1',
+  title: 'Obra original',
+  type: 'book',
+  genre: 'Fantasía',
+  release_year: 2000,
+  duration: '300 páginas',
+  synopsis: 'Sinopsis de la obra original.',
+  created_at: '2024-01-15T10:00:00Z',
+};
+
+async function mockWorks(page: Page) {
+  const works = [{ ...existingWork }];
+  const saved: (typeof existingWork)[] = [];
+  const user = { id: 'u1', username: 'ana', email: 'ana@test.com' };
+  const token = 'jwt-e2e-token';
+  await page.addInitScript(
+    ({ user, token }) => {
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('auth_user', JSON.stringify(user));
+    },
+    { user, token },
+  );
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { user } }));
+  await page.route(/\/api\/works(?:\/[^/?]+)?(?:\?|$)/, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const id = url.pathname.split('/')[3];
+    if (request.method() === 'POST' || request.method() === 'PUT') {
+      expect(request.headers().authorization).toBe('Bearer ' + token);
+      const work = { ...existingWork, ...request.postDataJSON(), id: id ?? '2' };
+      saved.push(work);
+      if (id) {
+        works[works.findIndex((entry) => entry.id === id)] = work;
+      } else {
+        works.push(work);
+      }
+      return route.fulfill({
+        status: id ? 200 : 201,
+        json: { message: id ? 'Obra actualizada correctamente.' : 'Obra creada correctamente.', work },
+      });
+    }
+    if (id) {
+      const work = works.find((entry) => entry.id === id);
+      return work
+        ? route.fulfill({ json: { work } })
+        : route.fulfill({ status: 404, json: { message: 'La obra no existe.' } });
+    }
+    const currentPage = Number(url.searchParams.get('page')) || 1;
+    const limit = Number(url.searchParams.get('limit')) || 6;
+    const title = url.searchParams.get('title')?.toLowerCase() ?? '';
+    const filtered = works.filter((work) => work.title.toLowerCase().includes(title));
+    return route.fulfill({
+      json: {
+        works: filtered.slice((currentPage - 1) * limit, currentPage * limit),
+        pagination: {
+          total: filtered.length,
+          page: currentPage,
+          limit,
+          totalPages: Math.ceil(filtered.length / limit),
+        },
+      },
+    });
+  });
+  return saved;
+}
+
+async function openEditForm(page: Page) {
+  await page.goto('/tabs/works');
+  await page.getByRole('button', { name: /Obra original/ }).click();
+  await page.getByTestId('edit-work-button').click();
+  await expect(page).toHaveURL('/tabs/works/1/edit');
+}
+
+test('crear una obra muestra el aviso y conserva el filtro del catálogo', async ({ page }) => {
+  const saved = await mockWorks(page);
+  await page.goto('/tabs/works');
+  const catalogue = page.getByTestId('works-catalogue');
+  await catalogue.getByPlaceholder('Buscar por título').fill('original');
+  await expect(catalogue.locator('ion-card')).toHaveCount(1);
+
+  await page.getByTestId('create-work-fab').click();
+  await expect(page).toHaveURL('/tabs/works/new');
+  const form = page.getByTestId('work-form');
+  await form.getByRole('textbox', { name: 'Título' }).fill('Nueva obra E2E');
+  await form.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Libro' }).click();
+  await page.getByRole('button', { name: 'OK' }).click();
+  await form.getByRole('textbox', { name: 'Género' }).fill('Ciencia ficción');
+  await form.getByRole('spinbutton', { name: 'Año de lanzamiento' }).fill('2023');
+  await form.getByRole('textbox', { name: 'Extensión (páginas)' }).fill('300 páginas');
+  await form.getByRole('textbox', { name: 'Sinopsis' }).fill('Sinopsis de la nueva obra creada.');
+  await form.getByRole('button', { name: 'Crear obra' }).click();
+
+  await expect(page).toHaveURL('/tabs/works/2');
+  await expect(page.locator('ion-toast')).toContainText('Obra creada');
+  await expect(page.locator('ion-card-title').getByText('Nueva obra E2E')).toBeVisible();
+  expect(saved).toEqual([
+    expect.objectContaining({ title: 'Nueva obra E2E', release_year: 2023, type: 'book', duration: '300 páginas' }),
+  ]);
+
+  await page.locator('ion-back-button:visible').click();
+  await expect(page).toHaveURL('/tabs/works');
+  await expect(catalogue.getByPlaceholder('Buscar por título')).toHaveValue('original');
+  await expect(catalogue.locator('ion-card')).toHaveCount(1);
+  await catalogue.getByRole('button', { name: 'Restablecer filtros' }).click();
+  await expect(catalogue.getByText('Nueva obra E2E', { exact: true })).toBeVisible();
+});
+
+test('editar una obra actualiza la ficha y el catálogo', async ({ page }) => {
+  const saved = await mockWorks(page);
+  await openEditForm(page);
+  const title = page.getByTestId('work-form').getByRole('textbox', { name: 'Título' });
+  await expect(title).toHaveValue('Obra original');
+  await title.fill('Obra editada E2E');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+
+  await expect(page).toHaveURL('/tabs/works/1');
+  await expect(page.locator('ion-toast')).toContainText('Obra actualizada');
+  await expect(page.locator('ion-title').getByText('Obra editada E2E')).toBeVisible();
+  expect(saved).toEqual([expect.objectContaining({ title: 'Obra editada E2E', id: '1' })]);
+  await page.getByRole('banner').filter({ hasText: 'Obra editada E2E' }).locator('ion-back-button').click();
+  await expect(page).toHaveURL('/tabs/works');
+  await expect(page.getByTestId('works-catalogue').getByText('Obra editada E2E', { exact: true })).toBeVisible();
+});
+
+test('la validación muestra errores por campo y bloquea el envío', async ({ page }) => {
+  const saved = await mockWorks(page);
+  await page.goto('/tabs/works/new');
+  const form = page.getByTestId('work-form');
+  const submit = form.getByRole('button', { name: 'Crear obra' });
+  await submit.click();
+  for (const field of ['title', 'type', 'genre', 'release_year', 'duration', 'synopsis']) {
+    await expect(form.getByTestId(field + '-error')).toBeVisible();
+  }
+
+  const year = form.getByRole('spinbutton', { name: 'Año de lanzamiento' });
+  await year.fill('2000.5');
+  await submit.click();
+  await expect(form.getByTestId('release_year-error')).toContainText('número entero');
+  await year.fill('2101');
+  await expect(form.getByTestId('release_year-error')).toContainText('entre 1800 y 2100');
+  await year.fill('2100');
+  await expect(form.getByTestId('release_year-error')).toHaveCount(0);
+  expect(saved).toHaveLength(0);
+});
+
+test('el formulario pregunta una vez al abandonar cambios sin guardar', async ({ page }) => {
+  const saved = await mockWorks(page);
+  await openEditForm(page);
+  const form = page.getByTestId('work-form');
+  const title = form.getByRole('textbox', { name: 'Título' });
+  await expect(title).toHaveValue('Obra original');
+  await title.fill('Obra modificada sin guardar');
+  const dialogs: string[] = [];
+  page.on('dialog', async (dialog) => {
+    dialogs.push(dialog.message());
+    if (dialogs.length === 1) await dialog.dismiss();
+    else await dialog.accept();
+  });
+
+  await form.getByRole('button', { name: 'Cancelar' }).click();
+  await expect.poll(() => dialogs.length).toBe(1);
+  await expect(page).toHaveURL('/tabs/works/1/edit');
+  await expect(title).toHaveValue('Obra modificada sin guardar');
+
+  await page.locator('ion-back-button:visible').click();
+  await expect(page).toHaveURL('/tabs/works/1');
+  expect(dialogs).toEqual(Array(2).fill('Tienes cambios sin guardar. ¿Seguro que quieres salir?'));
+  expect(saved).toHaveLength(0);
 });

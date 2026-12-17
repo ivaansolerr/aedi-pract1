@@ -9,9 +9,48 @@ test.beforeEach(async () => {
   await cleanDb();
 });
 
-test('POST /api/works crea una obra con datos válidos', async () => {
+const createAuthenticatedUser = async () => {
+  await request(app).post('/api/auth/register').send({
+    name: 'Test User',
+    email: 'test@test.com',
+    password: 'password123'
+  });
+  const loginRes = await request(app).post('/api/auth/login').send({
+    email: 'test@test.com',
+    password: 'password123'
+  });
+  return loginRes.body.token;
+};
+
+const createWorkWithAuth = async (token, workData) => {
   const response = await request(app)
     .post('/api/works')
+    .set('Authorization', `Bearer ${token}`)
+    .send(workData);
+  return response.body.work;
+};
+
+test('POST /api/works rechaza creación sin autenticación', async () => {
+  const response = await request(app)
+    .post('/api/works')
+    .send({
+      title: 'Dune',
+      type: 'book',
+      genre: 'Sci-Fi',
+      release_year: 1965,
+      duration: '412 páginas',
+      synopsis: 'Una epopeya espacial en un planeta desértico.'
+    });
+
+  assert.equal(response.status, 401);
+  assert.match(response.body.message, /token/i);
+});
+
+test('POST /api/works crea una obra con datos válidos y autenticación', async () => {
+  const token = await createAuthenticatedUser();
+  const response = await request(app)
+    .post('/api/works')
+    .set('Authorization', `Bearer ${token}`)
     .send({
       title: 'Dune',
       type: 'book',
@@ -28,8 +67,10 @@ test('POST /api/works crea una obra con datos válidos', async () => {
 });
 
 test('POST /api/works rechaza una obra sin título', async () => {
+  const token = await createAuthenticatedUser();
   const response = await request(app)
     .post('/api/works')
+    .set('Authorization', `Bearer ${token}`)
     .send({
       type: 'movie',
       genre: 'Drama',
@@ -50,27 +91,24 @@ test('GET /api/works devuelve lista vacía si no hay obras', async () => {
 });
 
 test('GET /api/works devuelve todas las obras', async () => {
-  await request(app)
-    .post('/api/works')
-    .send({
-      title: 'Blade Runner',
-      type: 'movie',
-      genre: 'Sci-Fi',
-      release_year: 1982,
-      duration: '117 min',
-      synopsis: 'Un detective investiga un caso complicado.'
-    });
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
+    title: 'Blade Runner',
+    type: 'movie',
+    genre: 'Sci-Fi',
+    release_year: 1982,
+    duration: '117 min',
+    synopsis: 'Un detective investiga un caso complicado.'
+  });
 
-  await request(app)
-    .post('/api/works')
-    .send({
-      title: 'The Left Hand of Darkness',
-      type: 'book',
-      genre: 'Fiction',
-      release_year: 1969,
-      duration: '304 páginas',
-      synopsis: 'Un tratado de sociología alienígena.'
-    });
+  await createWorkWithAuth(token, {
+    title: 'The Left Hand of Darkness',
+    type: 'book',
+    genre: 'Fiction',
+    release_year: 1969,
+    duration: '304 páginas',
+    synopsis: 'Un tratado de sociología alienígena.'
+  });
 
   const response = await request(app).get('/api/works');
 
@@ -80,18 +118,17 @@ test('GET /api/works devuelve todas las obras', async () => {
 });
 
 test('GET /api/works/:id devuelve una obra existente', async () => {
-  const createResponse = await request(app)
-    .post('/api/works')
-    .send({
-      title: 'The Matrix',
-      type: 'movie',
-      genre: 'Sci-Fi',
-      release_year: 1999,
-      duration: '136 min',
-      synopsis: 'La realidad es una simulación.'
-    });
+  const token = await createAuthenticatedUser();
+  const work = await createWorkWithAuth(token, {
+    title: 'The Matrix',
+    type: 'movie',
+    genre: 'Sci-Fi',
+    release_year: 1999,
+    duration: '136 min',
+    synopsis: 'La realidad es una simulación.'
+  });
 
-  const response = await request(app).get(`/api/works/${createResponse.body.work.id}`);
+  const response = await request(app).get(`/api/works/${work.id}`);
 
   assert.equal(response.status, 200);
   assert.equal(response.body.work.title, 'The Matrix');
@@ -105,7 +142,8 @@ test('GET /api/works/:id devuelve 404 si no existe', async () => {
 });
 
 test('GET /api/works filtra por título con coincidencia parcial', async () => {
-  await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
     title: 'The Lord of the Rings: The Fellowship of the Ring',
     type: 'book',
     genre: 'Fantasy',
@@ -114,7 +152,7 @@ test('GET /api/works filtra por título con coincidencia parcial', async () => {
     synopsis: 'Fantasía épica.'
   });
 
-  await request(app).post('/api/works').send({
+  await createWorkWithAuth(token, {
     title: 'The Matrix',
     type: 'movie',
     genre: 'Sci-Fi',
@@ -131,7 +169,8 @@ test('GET /api/works filtra por título con coincidencia parcial', async () => {
 });
 
 test('GET /api/works filtra por tipo de obra', async () => {
-  await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
     title: 'Inception',
     type: 'movie',
     genre: 'Sci-Fi',
@@ -140,7 +179,7 @@ test('GET /api/works filtra por tipo de obra', async () => {
     synopsis: 'Espionaje onírico.'
   });
 
-  await request(app).post('/api/works').send({
+  await createWorkWithAuth(token, {
     title: 'Neuromancer',
     type: 'book',
     genre: 'Sci-Fi',
@@ -157,7 +196,8 @@ test('GET /api/works filtra por tipo de obra', async () => {
 });
 
 test('GET /api/works filtra por género', async () => {
-  await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
     title: 'El Resplandor',
     type: 'book',
     genre: 'Terror',
@@ -166,7 +206,7 @@ test('GET /api/works filtra por género', async () => {
     synopsis: 'Terror psicológico.'
   });
 
-  await request(app).post('/api/works').send({
+  await createWorkWithAuth(token, {
     title: 'Interstellar',
     type: 'movie',
     genre: 'Sci-Fi',
@@ -183,7 +223,8 @@ test('GET /api/works filtra por género', async () => {
 });
 
 test('GET /api/works filtra por año de lanzamiento', async () => {
-  await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
     title: 'Obra 1999',
     type: 'movie',
     genre: 'Sci-Fi',
@@ -192,7 +233,7 @@ test('GET /api/works filtra por año de lanzamiento', async () => {
     synopsis: 'Año 1999.'
   });
 
-  await request(app).post('/api/works').send({
+  await createWorkWithAuth(token, {
     title: 'Obra 2021',
     type: 'movie',
     genre: 'Sci-Fi',
@@ -209,7 +250,8 @@ test('GET /api/works filtra por año de lanzamiento', async () => {
 });
 
 test('GET /api/works combina múltiples filtros simultáneos', async () => {
-  await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
     title: 'Dune: Part One',
     type: 'movie',
     genre: 'Sci-Fi',
@@ -218,7 +260,7 @@ test('GET /api/works combina múltiples filtros simultáneos', async () => {
     synopsis: 'Película en Arrakis.'
   });
 
-  await request(app).post('/api/works').send({
+  await createWorkWithAuth(token, {
     title: 'Dune',
     type: 'book',
     genre: 'Sci-Fi',
@@ -235,7 +277,8 @@ test('GET /api/works combina múltiples filtros simultáneos', async () => {
 });
 
 test('GET /api/works devuelve array vacío si ningún resultado coincide', async () => {
-  await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
     title: 'Obra Existente',
     type: 'movie',
     genre: 'Acción',
@@ -251,8 +294,8 @@ test('GET /api/works devuelve array vacío si ningún resultado coincide', async
 });
 
 test('GET /api/works/:id incluye los debates asociados a la obra', async () => {
-  // Crear obra
-  const workRes = await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  const work = await createWorkWithAuth(token, {
     title: 'Solaris',
     type: 'book',
     genre: 'Sci-Fi',
@@ -260,21 +303,8 @@ test('GET /api/works/:id incluye los debates asociados a la obra', async () => {
     duration: '204 páginas',
     synopsis: 'Misterio en el planeta Solaris.'
   });
-  const workId = workRes.body.work.id;
+  const workId = work.id;
 
-  // Registrar y autenticar usuario
-  await request(app).post('/api/auth/register').send({
-    name: 'Stanislaw',
-    email: 'stanislaw@test.com',
-    password: 'password123'
-  });
-  const loginRes = await request(app).post('/api/auth/login').send({
-    email: 'stanislaw@test.com',
-    password: 'password123'
-  });
-  const token = loginRes.body.token;
-
-  // Crear debate sobre la obra
   const debateRes = await request(app)
     .post(`/api/works/${workId}/debates`)
     .set('Authorization', `Bearer ${token}`)
@@ -283,7 +313,6 @@ test('GET /api/works/:id incluye los debates asociados a la obra', async () => {
       description: '¿Puede la humanidad comunicarse con Solaris?'
     });
 
-  // Consultar ficha de la obra
   const response = await request(app).get(`/api/works/${workId}`);
 
   assert.equal(response.status, 200);
@@ -295,18 +324,8 @@ test('GET /api/works/:id incluye los debates asociados a la obra', async () => {
 });
 
 test('PUT /api/works/:id modifica una obra existente', async () => {
-  await request(app).post('/api/auth/register').send({
-    name: 'AdminUser',
-    email: 'admin@test.com',
-    password: 'password123'
-  });
-  const loginRes = await request(app).post('/api/auth/login').send({
-    email: 'admin@test.com',
-    password: 'password123'
-  });
-  const token = loginRes.body.token;
-
-  const createRes = await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  const work = await createWorkWithAuth(token, {
     title: 'Obra Previa',
     type: 'book',
     genre: 'Drama',
@@ -314,7 +333,7 @@ test('PUT /api/works/:id modifica una obra existente', async () => {
     duration: '300 páginas',
     synopsis: 'Sinopsis original.'
   });
-  const workId = createRes.body.work.id;
+  const workId = work.id;
 
   const updateRes = await request(app)
     .put(`/api/works/${workId}`)
@@ -350,18 +369,8 @@ test('PUT /api/works/:id rechaza modificación sin autenticación', async () => 
 });
 
 test('DELETE /api/works/:id elimina una obra existente', async () => {
-  await request(app).post('/api/auth/register').send({
-    name: 'AdminUser2',
-    email: 'admin2@test.com',
-    password: 'password123'
-  });
-  const loginRes = await request(app).post('/api/auth/login').send({
-    email: 'admin2@test.com',
-    password: 'password123'
-  });
-  const token = loginRes.body.token;
-
-  const createRes = await request(app).post('/api/works').send({
+  const token = await createAuthenticatedUser();
+  const work = await createWorkWithAuth(token, {
     title: 'Obra para borrar',
     type: 'movie',
     genre: 'Comedia',
@@ -369,7 +378,7 @@ test('DELETE /api/works/:id elimina una obra existente', async () => {
     duration: '90 min',
     synopsis: 'Sinopsis.'
   });
-  const workId = createRes.body.work.id;
+  const workId = work.id;
 
   const deleteRes = await request(app)
     .delete(`/api/works/${workId}`)
@@ -377,7 +386,6 @@ test('DELETE /api/works/:id elimina una obra existente', async () => {
 
   assert.equal(deleteRes.status, 200);
 
-  // Verificar que ya no existe
   const getRes = await request(app).get(`/api/works/${workId}`);
   assert.equal(getRes.status, 404);
 });
@@ -387,22 +395,32 @@ test('DELETE /api/works/:id rechaza eliminación sin autenticación', async () =
   assert.equal(deleteRes.status, 401);
 });
 
-const createTestWork = async ({ title, release_year = 2020, type = 'movie', genre = 'Sci-Fi' }) => {
-  const res = await request(app).post('/api/works').send({
-    title,
-    type,
-    genre,
-    release_year,
-    duration: '120 min',
-    synopsis: 'Sinopsis'
-  });
-  return res.body.work;
-};
-
 test('GET /api/works pagina el catálogo de obras con metadatos de navegación', async () => {
-  await createTestWork({ title: 'Obra Alfa', release_year: 2010 });
-  await createTestWork({ title: 'Obra Beta', release_year: 2015 });
-  await createTestWork({ title: 'Obra Gamma', release_year: 2020 });
+  const token = await createAuthenticatedUser();
+  await createWorkWithAuth(token, {
+    title: 'Obra Alfa',
+    type: 'movie',
+    genre: 'Sci-Fi',
+    release_year: 2010,
+    duration: '120 min',
+    synopsis: 'Sinopsis alfa'
+  });
+  await createWorkWithAuth(token, {
+    title: 'Obra Beta',
+    type: 'book',
+    genre: 'Fantasy',
+    release_year: 2015,
+    duration: '300 páginas',
+    synopsis: 'Sinopsis beta'
+  });
+  await createWorkWithAuth(token, {
+    title: 'Obra Gamma',
+    type: 'series',
+    genre: 'Drama',
+    release_year: 2020,
+    duration: '8 temporadas',
+    synopsis: 'Sinopsis gamma'
+  });
 
   const page1 = await request(app).get('/api/works?page=1&limit=2');
   assert.equal(page1.status, 200);
@@ -417,5 +435,3 @@ test('GET /api/works pagina el catálogo de obras con metadatos de navegación',
   assert.equal(page2.body.works.length, 1);
   assert.equal(page2.body.pagination.page, 2);
 });
-
-

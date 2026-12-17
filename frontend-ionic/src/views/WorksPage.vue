@@ -11,6 +11,12 @@
         <ion-refresher-content />
       </ion-refresher>
 
+      <ion-fab v-if="authStore.isAuthenticated" vertical="bottom" horizontal="end" slot="fixed">
+        <ion-fab-button @click="goToCreate" aria-label="Crear nueva obra" data-testid="create-work-fab">
+          <ion-icon :icon="add" />
+        </ion-fab-button>
+      </ion-fab>
+
       <div class="catalogue ion-padding" data-testid="works-catalogue">
         <h1>Catálogo de obras</h1>
         <ion-searchbar
@@ -102,7 +108,10 @@ import {
   IonCardSubtitle,
   IonCardTitle,
   IonContent,
+  IonFab,
+  IonFabButton,
   IonHeader,
+  IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
   IonInput,
@@ -117,12 +126,15 @@ import {
   IonToolbar,
 } from '@ionic/vue';
 import type { InfiniteScrollCustomEvent, RefresherCustomEvent, SearchbarCustomEvent } from '@ionic/vue';
+import { add } from 'ionicons/icons';
 import { computed, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import { useAuthStore } from '@/stores/auth';
 import { useWorksStore } from '@/stores/works';
 
 const router = useRouter();
+const authStore = useAuthStore();
 const workTypes: Record<string, string> = { movie: 'Película', series: 'Serie', book: 'Libro' };
 const store = useWorksStore();
 const title = ref(store.filters.title);
@@ -132,6 +144,10 @@ const year = ref(store.filters.release_year);
 const retrying = ref(false);
 const canReset = computed(() => store.hasFilters || Boolean(title.value || type.value || genre.value || year.value));
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+function goToCreate(): void {
+  router.push({ name: 'WorkCreate' });
+}
 
 function searchByTitle(event: SearchbarCustomEvent): void {
   title.value = event.detail.value ?? '';

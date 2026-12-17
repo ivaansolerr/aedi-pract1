@@ -1,136 +1,78 @@
-import { IonicVue } from '@ionic/vue';
-import { flushPromises, mount } from '@vue/test-utils';
-import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IonBackButton, IonButton, IonicVue } from '@ionic/vue';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import router from '@/router';
 import { workService } from '@/services/workService';
 import type { Work } from '@/types/models';
 import WorkDetailPage from '@/views/WorkDetailPage.vue';
 
-function work(id: string): Work {
-  return {
-    id,
-    title: id,
-    type: 'book',
-    genre: 'Ficción',
-    release_year: 1965,
-    duration: '412 páginas',
-    synopsis: 'Una novela de ciencia ficción épica...',
-    created_at: '2024-01-15T10:00:00Z',
-  };
+vi.mock(import('@ionic/vue'), async (importOriginal) => {
+  const { onMounted } = await import('vue');
+  return { ...(await importOriginal()), onIonViewWillEnter: onMounted };
+});
+
+enableAutoUnmount(afterEach);
+afterEach(() => vi.restoreAllMocks());
+
+const work: Work = {
+  id: '123',
+  title: 'Dune',
+  type: 'book',
+  genre: 'Ficción',
+  release_year: 1965,
+  duration: '412 páginas',
+  synopsis: 'Una novela de ciencia ficción épica.',
+  created_at: '2024-01-15T10:00:00Z',
+};
+
+function mountDetail(id = work.id) {
+  return mount(WorkDetailPage, {
+    props: { id },
+    global: { plugins: [createPinia(), IonicVue, router] },
+  });
 }
 
 describe('WorkDetailPage', () => {
-  let pinia: ReturnType<typeof createPinia>;
-
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    pinia = createPinia();
-    setActivePinia(pinia);
-  });
-  afterEach(() => vi.restoreAllMocks());
-
-  function mountWorkDetail() {
-    return mount(WorkDetailPage, { global: { plugins: [pinia, IonicVue, router] } });
-  }
-
-  it('renderiza título, tipo, género, año, duración, sinopsis completa', async () => {
-    vi.spyOn(workService, 'getWorkById').mockResolvedValue(work('Dune'));
-    const wrapper = mountWorkDetail();
-    await router.push('/tabs/works/123');
-    await router.isReady();
-    await flushPromises();
-    const store = wrapper.vm.store;
-    await store.fetchWorkById('123');
-    await flushPromises();
-    await wrapper.vm.$nextTick();
-    wrapper.vm.$forceUpdate();
-
-    expect(wrapper.text()).toContain('Dune');
-    expect(wrapper.text()).toContain('Libro');
-    expect(wrapper.text()).toContain('Ficción');
-    expect(wrapper.text()).toContain('1965');
-    expect(wrapper.text()).toContain('412 páginas');
-    expect(wrapper.text()).toContain('Una novela de ciencia ficción épica...');
-  });
-
-  it('estado de carga muestra IonSpinner centrado', async () => {
+  it('muestra la carga y luego todos los campos de la obra', async () => {
     const pending = Promise.withResolvers<Work>();
-    vi.spyOn(workService, 'getWorkById').mockReturnValue(pending.promise);
-    const wrapper = mountWorkDetail();
-    await router.push('/tabs/works/123');
-    await router.isReady();
+    const get = vi.spyOn(workService, 'getWorkById').mockReturnValue(pending.promise);
+    const wrapper = mountDetail();
     await flushPromises();
-    const store = wrapper.vm.store;
-    const fetchPromise = store.fetchWorkById('123');
-    await flushPromises();
-    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[role="status"]').text()).toContain('Cargando obra');
 
-    expect(wrapper.findComponent({ name: 'IonSpinner' }).exists()).toBe(true);
-    pending.resolve(work('Dune'));
-    await fetchPromise;
+    pending.resolve(work);
     await flushPromises();
-    await wrapper.vm.$nextTick();
-    wrapper.vm.$forceUpdate();
-    expect(wrapper.findComponent({ name: 'IonSpinner' }).exists()).toBe(false);
+    expect(get).toHaveBeenCalledWith(work.id);
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    for (const field of [work.title, 'Libro', work.genre, '1965', work.duration, work.synopsis]) {
+      expect(wrapper.text()).toContain(field);
+    }
+    expect(wrapper.getComponent(IonBackButton).attributes('default-href')).toBe('/tabs/works');
   });
 
-  it('estado 404 muestra icono, texto y botón "Volver al catálogo"', async () => {
-    vi.spyOn(workService, 'getWorkById').mockRejectedValue({ response: { status: 404 } });
-    const wrapper = mountWorkDetail();
-    await router.push('/tabs/works/999');
-    await router.isReady();
+  it('enlaza al catálogo si la obra no existe', async () => {
+    const get = vi.spyOn(workService, 'getWorkById').mockRejectedValue({ response: { status: 404 } });
+    const wrapper = mountDetail('missing');
     await flushPromises();
+    const button = wrapper.getComponent(IonButton);
 
-    // Use the component's store reference directly
-    const store = wrapper.vm.store;
-    await store.fetchWorkById('999');
-    await flushPromises();
-    await wrapper.vm.$nextTick();
-    wrapper.vm.$forceUpdate();
-
-    expect(wrapper.text()).toContain('Obra no encontrada');
-    expect(wrapper.find('ion-icon').exists()).toBe(true);
-    const btn = wrapper.find('ion-button');
-    expect(btn.exists()).toBe(true);
-    expect(btn.text()).toContain('Volver al catálogo');
+    expect(wrapper.get('[role="alert"]').text()).toContain('Obra no encontrada');
+    expect(button.text()).toBe('Volver al catálogo');
+    expect(button.props('routerLink')).toBe('/tabs/works');
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
-  it('estado error de red muestra icono, texto y botón "Reintentar"', async () => {
-    vi.spyOn(workService, 'getWorkById').mockRejectedValue(new Error('Network Error'));
-    const wrapper = mountWorkDetail();
-    await router.push('/tabs/works/123');
-    await router.isReady();
+  it('reintenta la consulta si hay un error de red', async () => {
+    const get = vi.spyOn(workService, 'getWorkById').mockRejectedValueOnce(new Error('Network Error'));
+    get.mockResolvedValue(work);
+    const wrapper = mountDetail();
     await flushPromises();
-    const store = wrapper.vm.store;
-    await store.fetchWorkById('123');
+    expect(wrapper.get('[role="alert"]').text()).toContain('Comprueba tu conexión');
+    await wrapper.getComponent(IonButton).trigger('click');
     await flushPromises();
-    await wrapper.vm.$nextTick();
-    wrapper.vm.$forceUpdate();
-
-    expect(wrapper.text()).toContain('No se pudo cargar la obra');
-    expect(wrapper.find('ion-icon').exists()).toBe(true);
-    const btn = wrapper.find('ion-button');
-    expect(btn.exists()).toBe(true);
-    expect(btn.text()).toContain('Reintentar');
-  });
-
-  it('IonBackButton en toolbar navega a /tabs/works', async () => {
-    vi.spyOn(workService, 'getWorkById').mockResolvedValue(work('Dune'));
-    const wrapper = mountWorkDetail();
-    await router.push('/tabs/works/123');
-    await router.isReady();
-    await flushPromises();
-    const store = wrapper.vm.store;
-    await store.fetchWorkById('123');
-    await flushPromises();
-    await wrapper.vm.$nextTick();
-    wrapper.vm.$forceUpdate();
-
-    // ion-back-button is inside ion-buttons (custom element), so it's a custom element, not a Vue component
-    const backButton = wrapper.find('ion-back-button');
-    expect(backButton.exists()).toBe(true);
-    expect(backButton.attributes('default-href')).toBe('/tabs/works');
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain(work.title);
   });
 });

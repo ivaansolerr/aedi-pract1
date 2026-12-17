@@ -5,7 +5,12 @@
         <ion-buttons slot="start">
           <ion-back-button default-href="/tabs/works" />
         </ion-buttons>
-        <ion-title>{{ store.currentWork?.title ?? 'Detalle' }}</ion-title>
+        <ion-title>{{ work?.title ?? 'Detalle' }}</ion-title>
+        <ion-buttons slot="end" v-if="authStore.isAuthenticated && work">
+          <ion-button @click="goToEdit" aria-label="Editar obra" data-testid="edit-work-button">
+            <ion-icon :icon="createOutline" slot="icon-only" />
+          </ion-button>
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
@@ -22,55 +27,56 @@
 
         <div v-else-if="store.errorDetail" class="status" role="alert">
           <ion-icon
-            :name="store.errorDetail === 'Obra no encontrada' ? 'document-text-outline' : 'alert-circle-outline'"
+            :icon="store.errorDetail === WORK_NOT_FOUND ? documentTextOutline : alertCircleOutline"
             size="large"
             aria-hidden="true"
           />
           <p>{{ store.errorDetail }}</p>
-          <ion-button fill="clear" @click="store.fetchWorkById(route.params.id as string)">
-            {{ store.errorDetail === 'Obra no encontrada' ? 'Volver al catálogo' : 'Reintentar' }}
+          <ion-button v-if="store.errorDetail === WORK_NOT_FOUND" fill="clear" router-link="/tabs/works">
+            Volver al catálogo
           </ion-button>
+          <ion-button v-else fill="clear" @click="loadWork">Reintentar</ion-button>
         </div>
 
-        <div v-else-if="store.currentWork" class="work-detail">
+        <div v-else-if="work" class="work-detail">
           <ion-card>
             <ion-card-header>
-              <ion-card-title>{{ store.currentWork.title }}</ion-card-title>
+              <ion-card-title>{{ work.title }}</ion-card-title>
               <ion-card-subtitle>
                 <div class="meta-badges">
                   <span class="badge">
-                    <ion-icon :name="workTypeIcon(store.currentWork.type)" slot="start" />
-                    {{ workTypeLabel(store.currentWork.type) }}
+                    <ion-icon :icon="workTypeIcon(work.type)" slot="start" />
+                    {{ workTypeLabel(work.type) }}
                   </span>
                   <span class="badge">
-                    <ion-icon name="book-outline" slot="start" />
-                    {{ store.currentWork.genre }}
+                    <ion-icon :icon="bookOutline" slot="start" />
+                    {{ work.genre }}
                   </span>
                   <span class="badge">
-                    <ion-icon name="calendar-outline" slot="start" />
-                    {{ store.currentWork.release_year }}
+                    <ion-icon :icon="calendarOutline" slot="start" />
+                    {{ work.release_year }}
                   </span>
                 </div>
               </ion-card-subtitle>
             </ion-card-header>
             <ion-card-content>
-              <p class="synopsis">{{ store.currentWork.synopsis }}</p>
+              <p class="synopsis">{{ work.synopsis }}</p>
             </ion-card-content>
           </ion-card>
 
           <ion-list lines="full" class="meta-list">
             <ion-item>
-              <ion-icon name="time-outline" slot="start" color="medium" />
+              <ion-icon :icon="timeOutline" slot="start" color="medium" />
               <ion-label>
                 <strong>Duración / Extensión:</strong>
-                <span>{{ formatDuration(store.currentWork.duration) }}</span>
+                <span>{{ formatDuration(work.duration) }}</span>
               </ion-label>
             </ion-item>
             <ion-item>
-              <ion-icon name="calendar-outline" slot="start" color="medium" />
+              <ion-icon :icon="calendarOutline" slot="start" color="medium" />
               <ion-label>
                 <strong>Creada:</strong>
-                <span>{{ formatDate(store.currentWork.created_at) }}</span>
+                <span>{{ formatDate(work.created_at) }}</span>
               </ion-label>
             </ion-item>
           </ion-list>
@@ -101,25 +107,45 @@ import {
   IonSpinner,
   IonTitle,
   IonToolbar,
+  IonButtons,
 } from '@ionic/vue';
-import { onIonViewWillEnter, onIonViewWillLeave } from '@ionic/vue';
-import { onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { onIonViewWillEnter } from '@ionic/vue';
+import type { RefresherCustomEvent } from '@ionic/vue';
+import {
+  alertCircleOutline,
+  bookOutline,
+  calendarOutline,
+  createOutline,
+  documentTextOutline,
+  filmOutline,
+  timeOutline,
+  tvOutline,
+} from 'ionicons/icons';
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 
-import { useWorksStore } from '@/stores/works';
+import { useAuthStore } from '@/stores/auth';
+import { useWorksStore, WORK_NOT_FOUND } from '@/stores/works';
 
-const route = useRoute();
+const props = defineProps<{ id: string }>();
+const router = useRouter();
+const authStore = useAuthStore();
 const store = useWorksStore();
+const work = computed(() => (store.currentWorkId === props.id ? store.currentWork : null));
 
 const workTypes: Record<string, string> = { movie: 'Película', series: 'Serie', book: 'Libro' };
-const workTypeIcons: Record<string, string> = { movie: 'film-outline', series: 'tv-outline', book: 'book-outline' };
+
+function goToEdit(): void {
+  router.push({ name: 'WorkEdit', params: { id: props.id } });
+}
+const workTypeIcons: Record<string, string> = { movie: filmOutline, series: tvOutline, book: bookOutline };
 
 function workTypeLabel(type: string): string {
   return workTypes[type] ?? type;
 }
 
 function workTypeIcon(type: string): string {
-  return workTypeIcons[type] ?? 'film-outline';
+  return workTypeIcons[type] ?? filmOutline;
 }
 
 function formatDuration(duration: string | number): string {
@@ -144,42 +170,19 @@ function formatDate(dateStr?: string): string {
 
 async function refresh(event: RefresherCustomEvent): Promise<void> {
   try {
-    await store.fetchWorkById(route.params.id as string);
+    await loadWork();
   } finally {
     await event.target.complete();
   }
 }
 
-// Safe lifecycle hooks that work in test environment
-const safeOnIonViewWillEnter = (callback: () => Promise<void> | void) => {
-  try {
-    onIonViewWillEnter(callback);
-  } catch {
-    // Fallback for test environment
-    onMounted(callback);
-  }
-};
+function loadWork(): Promise<void> {
+  return store.fetchWorkById(props.id);
+}
 
-const safeOnIonViewWillLeave = (callback: () => void) => {
-  try {
-    onIonViewWillLeave(callback);
-  } catch {
-    // No-op in test environment
-  }
-};
-
-safeOnIonViewWillEnter(async () => {
-  const id = route.params.id as string;
-  if (store.currentWorkId !== id) {
-    await store.fetchWorkById(id);
-  }
+onIonViewWillEnter(() => {
+  if (!work.value) return loadWork();
 });
-
-safeOnIonViewWillLeave(() => {
-  // No limpiar currentWork para conservar estado al volver al catálogo
-});
-
-import type { RefresherCustomEvent } from '@ionic/vue';
 </script>
 
 <style scoped>

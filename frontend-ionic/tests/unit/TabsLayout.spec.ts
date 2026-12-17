@@ -7,6 +7,16 @@ import App from '@/App.vue';
 import router from '@/router';
 import { healthService } from '@/services/healthService';
 
+// Exercise the Vue outlet without running Stencil's DOM transitions in jsdom.
+customElements.define(
+  'ion-router-outlet',
+  class extends HTMLElement {
+    async commit() {
+      return true;
+    }
+  },
+);
+
 describe('TabsLayout.vue y router', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -41,6 +51,7 @@ describe('TabsLayout.vue y router', () => {
     expect(tabButtons[0].props('href')).toBe('/tabs/home');
     expect(tabButtons[1].props('href')).toBe('/tabs/works');
     expect(tabButtons[2].props('href')).toBe('/tabs/account');
+    wrapper.unmount();
   });
 
   it('resuelve redirecciones y rutas hijas bajo /tabs', async () => {

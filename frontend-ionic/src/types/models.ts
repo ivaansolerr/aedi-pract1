@@ -20,6 +20,24 @@ export interface Work {
   created_at?: string;
 }
 
+export interface CreateWorkData {
+  title: string;
+  type: WorkType;
+  genre: string;
+  release_year: number;
+  duration: string;
+  synopsis: string;
+}
+
+export interface UpdateWorkData {
+  title?: string;
+  type?: WorkType;
+  genre?: string;
+  release_year?: number;
+  duration?: string;
+  synopsis?: string;
+}
+
 export interface Debate {
   id: string;
   work_id: string;

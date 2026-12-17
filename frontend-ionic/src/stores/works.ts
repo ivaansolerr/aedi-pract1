@@ -2,13 +2,15 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { workService } from '@/services/workService';
-import type { Pagination, Work, WorkFilters } from '@/types/models';
+import type { Pagination, Work, WorkFilters, CreateWorkData, UpdateWorkData } from '@/types/models';
 
 const PAGE_SIZE = 6;
 const EMPTY_FILTERS: WorkFilters = { title: '', type: '', genre: '', release_year: '' };
 const EMPTY_PAGINATION: Pagination = { total: 0, page: 1, limit: PAGE_SIZE, totalPages: 0 };
 
-type LoadMode = 'initial' | 'refresh' | 'more';
+type LoadMode = 'initial' | 'refresh' | 'more' | 'sync';
+
+export const WORK_NOT_FOUND = 'Obra no encontrada';
 
 export const useWorksStore = defineStore('works', () => {
   const works = ref<Work[]>([]);
@@ -27,6 +29,10 @@ export const useWorksStore = defineStore('works', () => {
   const errorDetail = ref<string | null>(null);
   let latestDetailRequest = 0;
 
+  // Save state
+  const saving = ref<boolean>(false);
+  const saveError = ref<string | null>(null);
+
   async function load(mode: LoadMode): Promise<void> {
     if (mode === 'more' && (loading.value || !hasMore.value)) {
       return;
@@ -34,20 +40,32 @@ export const useWorksStore = defineStore('works', () => {
 
     const request = ++latestRequest;
     const page = mode === 'more' ? pagination.value.page + 1 : 1;
+    const previousPage = pagination.value.page;
+    const query = { ...filters.value, page, limit: PAGE_SIZE };
     loading.value = mode;
     errorMessage.value = null;
     failedMode = null;
 
     try {
-      const data = await workService.getWorks({ ...filters.value, page, limit: PAGE_SIZE });
+      const data = await workService.getWorks(query);
+      if (request !== latestRequest) return;
+
+      const lastPage = mode === 'sync' ? Math.min(previousPage, data.pagination.totalPages) : page;
+      const otherPages = await Promise.all(
+        Array.from({ length: Math.max(0, lastPage - page) }, (_, index) =>
+          workService.getWorks({ ...query, page: page + index + 1 }),
+        ),
+      );
       if (request === latestRequest) {
         const previous = mode === 'more' ? works.value : [];
         const uniqueWorks = new Map(previous.map((work) => [work.id, work]));
-        for (const work of data.works) {
-          uniqueWorks.set(work.id, work);
+        for (const result of [data, ...otherPages]) {
+          for (const work of result.works) {
+            uniqueWorks.set(work.id, work);
+          }
         }
         works.value = [...uniqueWorks.values()];
-        pagination.value = data.pagination;
+        pagination.value = { ...data.pagination, page: Math.max(1, lastPage) };
       }
     } catch {
       if (request === latestRequest) {
@@ -92,6 +110,7 @@ export const useWorksStore = defineStore('works', () => {
     const request = ++latestDetailRequest;
     loadingDetail.value = true;
     errorDetail.value = null;
+    if (currentWork.value?.id !== id) currentWork.value = null;
 
     try {
       const work = await workService.getWorkById(id);
@@ -103,7 +122,7 @@ export const useWorksStore = defineStore('works', () => {
         currentWork.value = null;
         const status = (err as { response?: { status?: number } }).response?.status;
         if (status === 404) {
-          errorDetail.value = 'Obra no encontrada';
+          errorDetail.value = WORK_NOT_FOUND;
         } else {
           errorDetail.value = 'No se pudo cargar la obra. Comprueba tu conexión e inténtalo de nuevo.';
         }
@@ -115,12 +134,40 @@ export const useWorksStore = defineStore('works', () => {
     }
   }
 
-  function clearCurrentWork(): void {
-    currentWork.value = null;
-    errorDetail.value = null;
+  const currentWorkId = computed(() => currentWork.value?.id ?? null);
+
+  async function saveWork(save: () => Promise<Work>, errorMessage: string): Promise<Work | null> {
+    if (saving.value) return null;
+    saving.value = true;
+    saveError.value = null;
+
+    try {
+      const work = await save();
+      latestDetailRequest++;
+      currentWork.value = work;
+      errorDetail.value = null;
+      loadingDetail.value = false;
+      await load('sync');
+      return work;
+    } catch (err: unknown) {
+      saveError.value = (err as { response?: { data?: { message?: string } } }).response?.data?.message || errorMessage;
+      return null;
+    } finally {
+      saving.value = false;
+    }
   }
 
-  const currentWorkId = computed(() => currentWork.value?.id ?? null);
+  function createWork(data: CreateWorkData): Promise<Work | null> {
+    return saveWork(() => workService.createWork(data), 'Error al crear la obra.');
+  }
+
+  function updateWork(id: string, data: UpdateWorkData): Promise<Work | null> {
+    return saveWork(() => workService.updateWork(id, data), 'Error al actualizar la obra.');
+  }
+
+  function clearSaveError(): void {
+    saveError.value = null;
+  }
 
   return {
     works,
@@ -139,7 +186,11 @@ export const useWorksStore = defineStore('works', () => {
     loadingDetail,
     errorDetail,
     fetchWorkById,
-    clearCurrentWork,
     currentWorkId,
+    saving,
+    saveError,
+    createWork,
+    updateWork,
+    clearSaveError,
   };
 });

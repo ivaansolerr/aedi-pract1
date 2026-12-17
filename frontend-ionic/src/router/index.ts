@@ -8,6 +8,7 @@ import LoginPage from '@/views/LoginPage.vue';
 import PrivateSessionPage from '@/views/PrivateSessionPage.vue';
 import TabsLayout from '@/views/TabsLayout.vue';
 import WorkDetailPage from '@/views/WorkDetailPage.vue';
+import WorkFormPage from '@/views/WorkFormPage.vue';
 import WorksPage from '@/views/WorksPage.vue';
 
 export const routes: RouteRecordRaw[] = [
@@ -40,9 +41,23 @@ export const routes: RouteRecordRaw[] = [
         component: WorksPage,
       },
       {
+        path: 'works/new',
+        name: 'WorkCreate',
+        component: WorkFormPage,
+        meta: { requiresAuth: true },
+      },
+      {
         path: 'works/:id',
         name: 'WorkDetail',
         component: WorkDetailPage,
+        props: true,
+      },
+      {
+        path: 'works/:id/edit',
+        name: 'WorkEdit',
+        component: WorkFormPage,
+        props: true,
+        meta: { requiresAuth: true },
       },
       {
         path: 'account',

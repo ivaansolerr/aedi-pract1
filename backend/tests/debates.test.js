@@ -21,8 +21,10 @@ const getAuthToken = async (emailOrName = 'test@example.com', maybeEmail) => {
 };
 
 const createTestWork = async (title = 'Dune') => {
+  const token = await getAuthToken('works-fixture@example.com');
   const res = await request(app)
     .post('/api/works')
+    .set('Authorization', `Bearer ${token}`)
     .send({
       title,
       type: 'book',
@@ -31,6 +33,7 @@ const createTestWork = async (title = 'Dune') => {
       duration: '412 páginas',
       synopsis: 'Epopeya de ciencia ficción.'
     });
+  assert.equal(res.status, 201);
   return res.body.work;
 };
 

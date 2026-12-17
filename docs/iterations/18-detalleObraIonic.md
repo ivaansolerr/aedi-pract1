@@ -162,10 +162,15 @@ Se emplearán pruebas unitarias y de integración con `vitest` y `@vue/test-util
 - He corregido `WorkDetailPage.vue`: `useIonViewWillLeave` → `onIonViewWillLeave` (API correcta de Ionic Vue).
 - He añadido `data-testid="works-catalogue"` en `WorksPage.vue` para que los tests E2E cuenten solo las tarjetas de la pestaña activa (ion-tabs mantiene todas en DOM).
 - He importado y registrado `IonSelect`, `IonInput`, `IonInfiniteScroll`, `IonInfiniteScrollContent` en `WorksPage.spec.ts` y fijado el orden de imports según ESLint.
-- He formateado con Prettier los archivos tocados.
 
 ---
 
 ## COMMITS RELACIONADOS
 
-- (pendiente — se crearán al hacer commit autorizado por el estudiante)
+- "bd255d571fd437fe149dd84166bad3c5c2c619c6"
+
+## Revisión posterior con Codex
+
+- El servicio Ionic extrae `work` de la respuesta de `GET /api/works/:id`. Las pruebas del servicio y de navegación usan la misma estructura que el backend.
+- La ficha recibe el ID como propiedad de la ruta para que cada vista de Ionic renderice su obra. El estado 404 enlaza al catálogo y el fallo de conexión permite reintentar.
+- Los dos escenarios de navegación de la iteración pasan en Playwright con el contrato corregido.

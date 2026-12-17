@@ -33,7 +33,7 @@ describe('workService', () => {
         duration: '412 páginas',
         synopsis: 'Una novela de ciencia ficción...',
       };
-      const get = vi.spyOn(api, 'get').mockResolvedValue({ data: work });
+      const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { work } });
 
       await expect(workService.getWorkById('123')).resolves.toEqual(work);
       expect(get).toHaveBeenCalledWith('/works/123');
@@ -51,6 +51,124 @@ describe('workService', () => {
       vi.spyOn(api, 'get').mockRejectedValue(error);
 
       await expect(workService.getWorkById('123')).rejects.toThrow('Network Error');
+    });
+  });
+
+  describe('createWork', () => {
+    it('con datos válidos envía POST /works y retorna Work', async () => {
+      const newWork = {
+        id: 'new-123',
+        title: 'Dune',
+        type: 'book',
+        genre: 'Ciencia ficción',
+        release_year: 1965,
+        duration: '412 páginas',
+        synopsis: 'Una novela de ciencia ficción...',
+      };
+      const post = vi
+        .spyOn(api, 'post')
+        .mockResolvedValue({ data: { message: 'Obra creada correctamente.', work: newWork } });
+      const input = {
+        title: 'Dune',
+        type: 'book',
+        genre: 'Ciencia ficción',
+        release_year: 1965,
+        duration: '412 páginas',
+        synopsis: 'Una novela de ciencia ficción...',
+      };
+
+      await expect(workService.createWork(input)).resolves.toEqual(newWork);
+      expect(post).toHaveBeenCalledWith('/works', input);
+    });
+
+    it('con 401 lanza error con status 401', async () => {
+      const error = { response: { status: 401 } };
+      vi.spyOn(api, 'post').mockRejectedValue(error);
+      const input = {
+        title: 'Dune',
+        type: 'book',
+        genre: 'Ciencia ficción',
+        release_year: 1965,
+        duration: '412 páginas',
+        synopsis: 'Una novela de ciencia ficción...',
+      };
+
+      await expect(workService.createWork(input)).rejects.toEqual(error);
+    });
+
+    it('con 400 validación lanza error con mensajes', async () => {
+      const error = { response: { status: 400, data: { message: 'El título es obligatorio.' } } };
+      vi.spyOn(api, 'post').mockRejectedValue(error);
+      const input = {
+        title: '',
+        type: 'book',
+        genre: 'Ciencia ficción',
+        release_year: 1965,
+        duration: '412 páginas',
+        synopsis: 'Una novela de ciencia ficción...',
+      };
+
+      await expect(workService.createWork(input)).rejects.toEqual(error);
+    });
+
+    it('con error de red lanza error de red', async () => {
+      const error = new Error('Network Error');
+      vi.spyOn(api, 'post').mockRejectedValue(error);
+      const input = {
+        title: 'Dune',
+        type: 'book',
+        genre: 'Ciencia ficción',
+        release_year: 1965,
+        duration: '412 páginas',
+        synopsis: 'Una novela de ciencia ficción...',
+      };
+
+      await expect(workService.createWork(input)).rejects.toThrow('Network Error');
+    });
+  });
+
+  describe('updateWork', () => {
+    it('con datos válidos envía PUT /works/:id y retorna Work', async () => {
+      const updatedWork = {
+        id: '123',
+        title: 'Dune Actualizada',
+        type: 'book',
+        genre: 'Ciencia ficción',
+        release_year: 1965,
+        duration: '412 páginas',
+        synopsis: 'Sinopsis actualizada.',
+      };
+      const put = vi
+        .spyOn(api, 'put')
+        .mockResolvedValue({ data: { message: 'Obra actualizada correctamente.', work: updatedWork } });
+      const input = { title: 'Dune Actualizada', genre: 'Ciencia ficción', synopsis: 'Sinopsis actualizada.' };
+
+      await expect(workService.updateWork('123', input)).resolves.toEqual(updatedWork);
+      expect(put).toHaveBeenCalledWith('/works/123', input);
+    });
+
+    it('con 404 lanza error con status 404', async () => {
+      const error = { response: { status: 404 } };
+      vi.spyOn(api, 'put').mockRejectedValue(error);
+      const input = { title: 'Dune Actualizada' };
+
+      await expect(workService.updateWork('999', input)).rejects.toEqual(error);
+    });
+
+    it('con 401 lanza error con status 401', async () => {
+      const error = { response: { status: 401 } };
+      vi.spyOn(api, 'put').mockRejectedValue(error);
+      const input = { title: 'Dune Actualizada' };
+
+      await expect(workService.updateWork('123', input)).rejects.toEqual(error);
+    });
+
+    it('con error de red lanza error de red', async () => {
+      const error = new Error('Network Error');
+      vi.spyOn(api, 'put').mockRejectedValue(error);
+      const input = { title: 'Dune Actualizada' };
+
+      await expect(workService.updateWork('123', input)).rejects.toThrow('Network Error');
     });
   });
 });

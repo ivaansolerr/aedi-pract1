@@ -1,5 +1,5 @@
 import api from '@/services/api';
-import type { WorksQuery, WorksResponse, Work } from '@/types/models';
+import type { WorksQuery, WorksResponse, Work, CreateWorkData, UpdateWorkData } from '@/types/models';
 
 export const workService = {
   async getWorks(query: WorksQuery): Promise<WorksResponse> {
@@ -11,7 +11,17 @@ export const workService = {
   },
 
   async getWorkById(id: string): Promise<Work> {
-    const response = await api.get<Work>(`/works/${id}`);
-    return response.data;
+    const response = await api.get<{ work: Work }>(`/works/${id}`);
+    return response.data.work;
+  },
+
+  async createWork(data: CreateWorkData): Promise<Work> {
+    const response = await api.post<{ message: string; work: Work }>('/works', data);
+    return response.data.work;
+  },
+
+  async updateWork(id: string, data: UpdateWorkData): Promise<Work> {
+    const response = await api.put<{ message: string; work: Work }>(`/works/${id}`, data);
+    return response.data.work;
   },
 };

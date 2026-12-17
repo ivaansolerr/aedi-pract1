@@ -22,8 +22,10 @@ const registerUser = async (name, email) => {
 };
 
 const createWork = async () => {
+  const { token } = await registerUser('Works fixture', 'works-fixture@example.com');
   const res = await request(app)
     .post('/api/works')
+    .set('Authorization', `Bearer ${token}`)
     .send({
       title: 'Dune',
       type: 'book',
@@ -32,6 +34,7 @@ const createWork = async () => {
       duration: '412 páginas',
       synopsis: 'Novela de Frank Herbert ambientada en Arrakis.'
     });
+  assert.equal(res.status, 201);
   return res.body.work;
 };
 
