@@ -106,14 +106,13 @@ const updateWorkById = async (id, data) => {
 };
 
 const deleteWorkById = async (id) => {
-  const existing = await findWorkById(id);
-  if (!existing) {
+  const deleted = await deleteWork(id);
+  if (!deleted) {
     const error = new Error('La obra no existe.');
     error.statusCode = 404;
     throw error;
   }
 
-  await deleteWork(id);
   return { message: 'Obra eliminada correctamente.' };
 };
 

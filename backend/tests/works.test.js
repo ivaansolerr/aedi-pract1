@@ -1,9 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const jwt = require('jsonwebtoken');
 const request = require('supertest');
 
 const app = require('../src/app');
-const { cleanDb } = require('../src/config/db');
+const { cleanDb, query } = require('../src/config/db');
+const { JWT_SECRET } = require('../src/config/env');
 
 test.beforeEach(async () => {
   await cleanDb();
@@ -393,6 +396,103 @@ test('DELETE /api/works/:id elimina una obra existente', async () => {
 test('DELETE /api/works/:id rechaza eliminación sin autenticación', async () => {
   const deleteRes = await request(app).delete('/api/works/00000000-0000-4000-8000-000000000000');
   assert.equal(deleteRes.status, 401);
+});
+
+test('DELETE /api/works/:id rechaza tokens inválidos o caducados y conserva la obra', async () => {
+  const token = await createAuthenticatedUser();
+  const work = await createWorkWithAuth(token, {
+    title: 'Obra protegida',
+    type: 'book',
+    genre: 'Fantasía',
+    release_year: 2000,
+    duration: '300 páginas',
+    synopsis: 'Sinopsis de la obra protegida.'
+  });
+  const expiredToken = jwt.sign({ id: jwt.decode(token).id }, JWT_SECRET, { expiresIn: -1 });
+  const path = `/api/works/${work.id}`;
+
+  for (const invalidToken of ['invalid-token', expiredToken]) {
+    const response = await request(app).delete(path).set('Authorization', `Bearer ${invalidToken}`);
+    assert.equal(response.status, 401);
+  }
+  assert.equal((await request(app).get(path)).status, 200);
+});
+
+test('DELETE /api/works/:id devuelve 404 si la obra no existe', async () => {
+  const token = await createAuthenticatedUser();
+  const response = await request(app)
+    .delete('/api/works/00000000-0000-4000-8000-000000000000')
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 404);
+  assert.equal(response.body.message, 'La obra no existe.');
+});
+
+test('DELETE /api/works/:id confirma solo uno de dos borrados concurrentes', async () => {
+  const token = await createAuthenticatedUser();
+  const work = await createWorkWithAuth(token, {
+    title: 'Obra compartida',
+    type: 'book',
+    genre: 'Fantasía',
+    release_year: 2000,
+    duration: '300 páginas',
+    synopsis: 'Sinopsis de la obra compartida.'
+  });
+  const path = `/api/works/${work.id}`;
+  const responses = await Promise.all([
+    request(app).delete(path).set('Authorization', `Bearer ${token}`),
+    request(app).delete(path).set('Authorization', `Bearer ${token}`)
+  ]);
+  assert.deepEqual(responses.map(({ status }) => status).sort(), [200, 404]);
+});
+
+test('DELETE /api/works/:id elimina los recursos asociados y conserva los de otras obras', async () => {
+  const token = await createAuthenticatedUser();
+  const userId = jwt.decode(token).id;
+  const data = {
+    type: 'book',
+    genre: 'Fantasía',
+    release_year: 2000,
+    duration: '300 páginas',
+    synopsis: 'Sinopsis de la obra.'
+  };
+  const deleted = await createWorkWithAuth(token, { ...data, title: 'Obra eliminada' });
+  const kept = await createWorkWithAuth(token, { ...data, title: 'Obra conservada' });
+  const [deletedDebate, keptDebate] = await Promise.all([deleted.id, kept.id].map(async (workId) => {
+    const debateId = randomUUID();
+    const commentId = randomUUID();
+    await query(
+      'INSERT INTO debates (id, work_id, user_id, title, description) VALUES ($1, $2, $3, $4, $5)',
+      [debateId, workId, userId, 'Título del debate', 'Descripción del debate']
+    );
+    await query(
+      'INSERT INTO debate_comments (id, debate_id, user_id, content) VALUES ($1, $2, $3, $4)',
+      [commentId, debateId, userId, 'Comentario del debate']
+    );
+    await query('INSERT INTO debate_subscriptions (id, debate_id, user_id) VALUES ($1, $2, $3)', [
+      randomUUID(), debateId, userId
+    ]);
+    await query(
+      'INSERT INTO notifications (id, debate_id, user_id, comment_id) VALUES ($1, $2, $3, $4)',
+      [randomUUID(), debateId, userId, commentId]
+    );
+    return debateId;
+  }));
+  const response = await request(app).delete(`/api/works/${deleted.id}`).set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.message, 'Obra eliminada correctamente.');
+  assert.equal((await request(app).get(`/api/works/${deleted.id}`)).status, 404);
+  assert.equal((await request(app).get(`/api/works/${kept.id}`)).status, 200);
+
+  for (const table of ['debates', 'debate_comments', 'debate_subscriptions', 'notifications']) {
+    const column = table === 'debates' ? 'id' : 'debate_id';
+    const { rows } = await query(
+      `SELECT ${column} AS id FROM ${table} WHERE ${column} IN ($1, $2)`,
+      [deletedDebate, keptDebate]
+    );
+    assert.deepEqual(rows.map(({ id }) => id), [keptDebate], table);
+  }
 });
 
 test('GET /api/works pagina el catálogo de obras con metadatos de navegación', async () => {

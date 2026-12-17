@@ -208,7 +208,7 @@ async function loadMore(event: InfiniteScrollCustomEvent): Promise<void> {
   }
 }
 
-void store.setFilters({});
+store.initializeCatalogue();
 onUnmounted(() => clearTimeout(searchTimer));
 </script>
 

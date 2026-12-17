@@ -24,4 +24,9 @@ export const workService = {
     const response = await api.put<{ message: string; work: Work }>(`/works/${id}`, data);
     return response.data.work;
   },
+
+  async deleteWork(id: string): Promise<{ message: string }> {
+    const response = await api.delete<{ message: string }>(`/works/${id}`);
+    return response.data;
+  },
 };

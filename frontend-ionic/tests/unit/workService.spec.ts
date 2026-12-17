@@ -6,6 +6,21 @@ import { workService } from '@/services/workService';
 describe('workService', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('envía DELETE y devuelve el mensaje de confirmación', async () => {
+    const data = { message: 'Obra eliminada correctamente.' };
+    const remove = vi.spyOn(api, 'delete').mockResolvedValue({ data });
+    await expect(workService.deleteWork('123')).resolves.toEqual(data);
+    expect(remove).toHaveBeenCalledWith('/works/123');
+  });
+
+  it.each([{ response: { status: 404 } }, { response: { status: 401 } }, new Error('Sin conexión')])(
+    'propaga el error de eliminación %j',
+    async (error) => {
+      vi.spyOn(api, 'delete').mockRejectedValue(error);
+      await expect(workService.deleteWork('123')).rejects.toBe(error);
+    },
+  );
+
   it('envía los seis parámetros de catálogo y devuelve los datos paginados', async () => {
     const data = { works: [], pagination: { total: 0, page: 2, limit: 6, totalPages: 0 } };
     const get = vi.spyOn(api, 'get').mockResolvedValue({ data });

@@ -7,20 +7,28 @@
         </ion-buttons>
         <ion-title>{{ work?.title ?? 'Detalle' }}</ion-title>
         <ion-buttons slot="end" v-if="authStore.isAuthenticated && work">
-          <ion-button @click="goToEdit" aria-label="Editar obra" data-testid="edit-work-button">
-            <ion-icon :icon="createOutline" slot="icon-only" />
+          <ion-button
+            :disabled="store.deleting || store.loadingDetail"
+            @click="actionsOpen = true"
+            aria-label="Acciones de la obra"
+          >
+            <ion-icon :icon="ellipsisVertical" slot="icon-only" />
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
     <ion-content>
-      <ion-refresher slot="fixed" @ionRefresh="refresh">
+      <ion-refresher slot="fixed" :disabled="deletingHere" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
 
       <div class="detail ion-padding">
-        <div v-if="store.loadingDetail" class="status" role="status">
+        <div v-if="deletingHere" class="status" role="status">
+          <ion-spinner aria-hidden="true" />
+          <span>Eliminando obra…</span>
+        </div>
+        <div v-else-if="store.loadingDetail" class="status" role="status">
           <ion-spinner aria-hidden="true" />
           <span>Cargando obra…</span>
         </div>
@@ -39,6 +47,12 @@
         </div>
 
         <div v-else-if="work" class="work-detail">
+          <div v-if="deleteError" class="status" role="alert">
+            <p>{{ deleteError }}</p>
+            <ion-button v-if="authStore.isAuthenticated" fill="clear" @click="confirmOpen = true">
+              Reintentar eliminación
+            </ion-button>
+          </div>
           <ion-card>
             <ion-card-header>
               <ion-card-title>{{ work.title }}</ion-card-title>
@@ -83,11 +97,28 @@
         </div>
       </div>
     </ion-content>
+
+    <ion-action-sheet
+      :is-open="actionsOpen"
+      header="Acciones de la obra"
+      :buttons="actions"
+      @didDismiss="handleAction"
+    />
+    <ion-alert
+      :is-open="confirmOpen"
+      header="¿Eliminar obra?"
+      :sub-header="work?.title"
+      message="La eliminación es irreversible. También se eliminarán sus debates y demás recursos asociados."
+      :buttons="confirmButtons"
+      @didDismiss="handleConfirmation"
+    />
   </ion-page>
 </template>
 
 <script setup lang="ts">
 import {
+  IonActionSheet,
+  IonAlert,
   IonBackButton,
   IonButton,
   IonCard,
@@ -108,6 +139,7 @@ import {
   IonTitle,
   IonToolbar,
   IonButtons,
+  toastController,
 } from '@ionic/vue';
 import { onIonViewWillEnter } from '@ionic/vue';
 import type { RefresherCustomEvent } from '@ionic/vue';
@@ -115,13 +147,13 @@ import {
   alertCircleOutline,
   bookOutline,
   calendarOutline,
-  createOutline,
   documentTextOutline,
+  ellipsisVertical,
   filmOutline,
   timeOutline,
   tvOutline,
 } from 'ionicons/icons';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/stores/auth';
@@ -132,12 +164,69 @@ const router = useRouter();
 const authStore = useAuthStore();
 const store = useWorksStore();
 const work = computed(() => (store.currentWorkId === props.id ? store.currentWork : null));
+const actionsOpen = ref(false);
+const confirmOpen = ref(false);
+const deletingHere = ref(false);
+const deleteError = ref('');
+const actions = [
+  { text: 'Editar', role: 'edit' },
+  { text: 'Eliminar obra', role: 'destructive' },
+  { text: 'Cancelar', role: 'cancel' },
+];
+const confirmButtons = [
+  { text: 'Cancelar', role: 'cancel' },
+  { text: 'Eliminar', role: 'confirm', cssClass: 'delete-confirm' },
+];
 
 const workTypes: Record<string, string> = { movie: 'Película', series: 'Serie', book: 'Libro' };
 
-function goToEdit(): void {
-  router.push({ name: 'WorkEdit', params: { id: props.id } });
+function handleAction(event: CustomEvent<{ role?: string }>): void {
+  actionsOpen.value = false;
+  if (!authStore.isAuthenticated || !work.value || store.deleting) return;
+  if (event.detail.role === 'edit') {
+    void router.push({ name: 'WorkEdit', params: { id: props.id } });
+  } else if (event.detail.role === 'destructive') {
+    confirmOpen.value = true;
+  }
 }
+
+async function handleConfirmation(event: CustomEvent<{ role?: string }>): Promise<void> {
+  confirmOpen.value = false;
+  if (event.detail.role !== 'confirm' || !authStore.isAuthenticated || !work.value || store.deleting) return;
+
+  const id = props.id;
+  deleteError.value = '';
+  deletingHere.value = true;
+  const result = await store.deleteWork(id);
+  deletingHere.value = false;
+
+  if (result.status === 'failed') {
+    deleteError.value = result.message;
+    return;
+  }
+  if (result.status === 'unauthorized') {
+    deleteError.value = 'Tu sesión ha caducado. Vuelve a iniciar sesión para eliminar la obra.';
+    return;
+  }
+  if (result.status === 'busy') return;
+
+  const current = router.currentRoute.value;
+  if (current.name === 'WorkDetail' && current.params.id === id) {
+    if (router.options.history.state.back === router.resolve({ name: 'Works' }).fullPath) {
+      router.back();
+    } else {
+      await router.replace({ name: 'Works' });
+    }
+  }
+
+  const toast = await toastController.create({
+    message: result.status === 'deleted' ? 'Obra eliminada correctamente.' : 'La obra ya no existe.',
+    color: result.status === 'deleted' ? 'success' : 'warning',
+    duration: 2500,
+  });
+  await toast.present();
+}
+
 const workTypeIcons: Record<string, string> = { movie: filmOutline, series: tvOutline, book: bookOutline };
 
 function workTypeLabel(type: string): string {
@@ -260,5 +349,11 @@ onIonViewWillEnter(() => {
 .status p {
   margin: 0 0 1rem;
   color: var(--ion-text-color, #000);
+}
+</style>
+
+<style>
+ion-alert .delete-confirm {
+  color: var(--ion-color-danger);
 }
 </style>

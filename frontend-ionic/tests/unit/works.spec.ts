@@ -263,4 +263,83 @@ describe('useWorksStore', () => {
       expect(store.saveError).toBe('Error al actualizar.');
     });
   });
+
+  describe('deleteWork', () => {
+    it('bloquea duplicados, descarta respuestas antiguas y reajusta la última página con los filtros activos', async () => {
+      const previousList = Promise.withResolvers<WorksResponse>();
+      const previousDetail = Promise.withResolvers<Work>();
+      const removal = Promise.withResolvers<{ message: string }>();
+      const remaining = response(['A'], 1, 1);
+      remaining.pagination.total = 1;
+      const get = vi
+        .spyOn(workService, 'getWorks')
+        .mockResolvedValueOnce(response(['A'], 1, 2))
+        .mockResolvedValueOnce(response(['B'], 2, 2))
+        .mockReturnValueOnce(previousList.promise)
+        .mockResolvedValueOnce(remaining);
+      vi.spyOn(workService, 'getWorkById').mockReturnValue(previousDetail.promise);
+      const remove = vi.spyOn(workService, 'deleteWork').mockReturnValue(removal.promise);
+      const store = useWorksStore();
+      await store.setFilters({ genre: 'Ficción' });
+      await store.loadMore();
+      const list = store.refresh();
+      const detail = store.fetchWorkById('B');
+
+      const deleting = store.deleteWork('B');
+      expect(store.deleting).toBe(true);
+      await expect(store.deleteWork('B')).resolves.toEqual({ status: 'busy' });
+      removal.resolve({ message: 'Eliminada' });
+      await expect(deleting).resolves.toEqual({ status: 'deleted' });
+      previousList.resolve(response(['B'], 1, 2));
+      previousDetail.resolve(work('B'));
+      await Promise.all([list, detail]);
+
+      expect(remove).toHaveBeenCalledExactlyOnceWith('B');
+      expect(get).toHaveBeenLastCalledWith(expect.objectContaining({ genre: 'Ficción', page: 1 }));
+      expect(store.works.map(({ id }) => id)).toEqual(['A']);
+      expect(store.pagination).toEqual({ total: 1, page: 1, limit: 6, totalPages: 1 });
+      expect(store.hasMore).toBe(false);
+      expect(store.currentWork).toBeNull();
+      expect(store.errorDetail).toBe('Obra no encontrada');
+      expect(store.deleting).toBe(false);
+    });
+
+    it('si el servidor devuelve 404, invalida la ficha y reintenta solo la sincronización si falla', async () => {
+      const remove = vi.spyOn(workService, 'deleteWork').mockRejectedValue({ response: { status: 404 } });
+      const get = vi
+        .spyOn(workService, 'getWorks')
+        .mockResolvedValueOnce(response(['A', 'B'], 1, 1))
+        .mockRejectedValueOnce(new Error('Sin conexión'))
+        .mockResolvedValueOnce(response(['A'], 1, 1));
+      const store = useWorksStore();
+      await store.setFilters({ title: 'Filtro' });
+      store.currentWork = work('B');
+
+      await expect(store.deleteWork('B')).resolves.toEqual({ status: 'missing' });
+      expect(store.works.map(({ id }) => id)).toEqual(['A']);
+      expect(store.currentWork).toBeNull();
+      expect(store.errorMessage).toContain('No se pudo cargar el catálogo');
+      await store.retry();
+      expect(store.errorMessage).toBeNull();
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(get).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Filtro' }));
+    });
+
+    it.each([
+      { error: { response: { status: 401 } }, status: 'unauthorized' },
+      { error: new Error('Sin conexión'), status: 'failed' },
+    ])('conserva el catálogo y el detalle si la operación devuelve $status', async ({ error, status }) => {
+      vi.spyOn(workService, 'deleteWork').mockRejectedValue(error);
+      const get = vi.spyOn(workService, 'getWorks').mockResolvedValue(response(['A'], 1, 1));
+      const store = useWorksStore();
+      await store.setFilters({});
+      store.currentWork = work('A');
+
+      await expect(store.deleteWork('A')).resolves.toMatchObject({ status });
+      expect(store.works.map(({ id }) => id)).toEqual(['A']);
+      expect(store.currentWork).toEqual(work('A'));
+      expect(store.deleting).toBe(false);
+      expect(get).toHaveBeenCalledTimes(1);
+    });
+  });
 });

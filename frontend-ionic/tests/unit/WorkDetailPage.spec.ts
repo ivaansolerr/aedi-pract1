@@ -1,4 +1,4 @@
-import { IonBackButton, IonButton, IonicVue } from '@ionic/vue';
+import { IonActionSheet, IonAlert, IonBackButton, IonButton, IonicVue } from '@ionic/vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,10 @@ vi.mock(import('@ionic/vue'), async (importOriginal) => {
 });
 
 enableAutoUnmount(afterEach);
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const work: Work = {
   id: '123',
@@ -50,6 +53,7 @@ describe('WorkDetailPage', () => {
       expect(wrapper.text()).toContain(field);
     }
     expect(wrapper.getComponent(IonBackButton).attributes('default-href')).toBe('/tabs/works');
+    expect(wrapper.find('[aria-label="Acciones de la obra"]').exists()).toBe(false);
   });
 
   it('enlaza al catálogo si la obra no existe', async () => {
@@ -74,5 +78,27 @@ describe('WorkDetailPage', () => {
     await flushPromises();
     expect(get).toHaveBeenCalledTimes(2);
     expect(wrapper.text()).toContain(work.title);
+  });
+
+  it('muestra el menú y el título en la confirmación, y cancelar no borra la obra', async () => {
+    localStorage.setItem('auth_token', 'test-token');
+    vi.spyOn(workService, 'getWorkById').mockResolvedValue(work);
+    const remove = vi.spyOn(workService, 'deleteWork');
+    const wrapper = mountDetail();
+    await flushPromises();
+    await wrapper.get('[aria-label="Acciones de la obra"]').trigger('click');
+    const actions = wrapper.getComponent(IonActionSheet);
+    expect(actions.props('isOpen')).toBe(true);
+    expect(actions.props('buttons')).toContainEqual({ text: 'Editar', role: 'edit' });
+    await actions.trigger('didDismiss', { detail: { role: 'destructive' } });
+
+    const alert = wrapper.getComponent(IonAlert);
+    expect(alert.props('isOpen')).toBe(true);
+    expect(alert.props('subHeader')).toBe('Dune');
+    expect(alert.props('message')).toContain('irreversible');
+    await alert.trigger('didDismiss', { detail: { role: 'cancel' } });
+    expect(alert.props('isOpen')).toBe(false);
+    expect(remove).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('Dune');
   });
 });

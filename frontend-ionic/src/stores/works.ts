@@ -9,6 +9,8 @@ const EMPTY_FILTERS: WorkFilters = { title: '', type: '', genre: '', release_yea
 const EMPTY_PAGINATION: Pagination = { total: 0, page: 1, limit: PAGE_SIZE, totalPages: 0 };
 
 type LoadMode = 'initial' | 'refresh' | 'more' | 'sync';
+type DeleteWorkResult =
+  { status: 'deleted' | 'missing' | 'unauthorized' | 'busy' } | { status: 'failed'; message: string };
 
 export const WORK_NOT_FOUND = 'Obra no encontrada';
 
@@ -28,10 +30,12 @@ export const useWorksStore = defineStore('works', () => {
   const loadingDetail = ref<boolean>(false);
   const errorDetail = ref<string | null>(null);
   let latestDetailRequest = 0;
+  let detailRequestId: string | null = null;
 
   // Save state
   const saving = ref<boolean>(false);
   const saveError = ref<string | null>(null);
+  const deleting = ref(false);
 
   async function load(mode: LoadMode): Promise<void> {
     if (mode === 'more' && (loading.value || !hasMore.value)) {
@@ -79,6 +83,10 @@ export const useWorksStore = defineStore('works', () => {
     }
   }
 
+  function initializeCatalogue(): void {
+    if (latestRequest === 0) void load('initial');
+  }
+
   function setFilters(criteria: Partial<WorkFilters>): Promise<void> {
     filters.value = { ...filters.value, ...criteria };
     works.value = [];
@@ -108,6 +116,7 @@ export const useWorksStore = defineStore('works', () => {
 
   async function fetchWorkById(id: string): Promise<void> {
     const request = ++latestDetailRequest;
+    detailRequestId = id;
     loadingDetail.value = true;
     errorDetail.value = null;
     if (currentWork.value?.id !== id) currentWork.value = null;
@@ -137,7 +146,7 @@ export const useWorksStore = defineStore('works', () => {
   const currentWorkId = computed(() => currentWork.value?.id ?? null);
 
   async function saveWork(save: () => Promise<Work>, errorMessage: string): Promise<Work | null> {
-    if (saving.value) return null;
+    if (saving.value || deleting.value) return null;
     saving.value = true;
     saveError.value = null;
 
@@ -169,6 +178,40 @@ export const useWorksStore = defineStore('works', () => {
     saveError.value = null;
   }
 
+  async function deleteWork(id: string): Promise<DeleteWorkResult> {
+    if (deleting.value || saving.value) return { status: 'busy' };
+    deleting.value = true;
+
+    try {
+      let status: 'deleted' | 'missing' = 'deleted';
+      try {
+        await workService.deleteWork(id);
+      } catch (error: unknown) {
+        const code = (error as { response?: { status?: number } })?.response?.status;
+        if (code === 401) return { status: 'unauthorized' };
+        if (code !== 404) {
+          return {
+            status: 'failed',
+            message: 'No se pudo eliminar la obra. Comprueba tu conexión e inténtalo de nuevo.',
+          };
+        }
+        status = 'missing';
+      }
+
+      works.value = works.value.filter((work) => work.id !== id);
+      if (currentWork.value?.id === id || (loadingDetail.value && detailRequestId === id)) {
+        latestDetailRequest++;
+        currentWork.value = null;
+        loadingDetail.value = false;
+        errorDetail.value = WORK_NOT_FOUND;
+      }
+      await load('sync');
+      return { status };
+    } finally {
+      deleting.value = false;
+    }
+  }
+
   return {
     works,
     filters,
@@ -177,6 +220,7 @@ export const useWorksStore = defineStore('works', () => {
     errorMessage,
     hasFilters,
     hasMore,
+    initializeCatalogue,
     setFilters,
     resetFilters,
     refresh,
@@ -192,5 +236,7 @@ export const useWorksStore = defineStore('works', () => {
     createWork,
     updateWork,
     clearSaveError,
+    deleting,
+    deleteWork,
   };
 });
