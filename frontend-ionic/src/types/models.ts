@@ -44,8 +44,9 @@ export interface Debate {
   user_id: string;
   title: string;
   description: string;
-  created_at?: string;
-  author_username?: string;
+  created_at: string;
+  author_name: string | null;
+  work_title: string | null;
 }
 
 export interface Pagination {
@@ -53,6 +54,17 @@ export interface Pagination {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+export interface DebatesQuery {
+  work_id?: string;
+  page: number;
+  limit: number;
+}
+
+export interface DebatesResponse {
+  debates: Debate[];
+  pagination: Pagination;
 }
 
 export interface WorkFilters {

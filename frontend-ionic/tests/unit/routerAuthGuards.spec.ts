@@ -32,6 +32,16 @@ describe('Guardias de navegación y protección de rutas privadas', () => {
     expect(router.currentRoute.value.query.redirect).toBe('/tabs/account/session');
   });
 
+  it('permite leer los debates y requiere sesión para crearlos desde una obra', async () => {
+    await router.push('/tabs/debates?work_id=obra');
+    expect(router.currentRoute.value.name).toBe('Debates');
+    await router.push('/tabs/debates/debate');
+    expect(router.currentRoute.value.name).toBe('DebateDetail');
+    await router.push('/tabs/debates/new?work_id=obra');
+    expect(router.currentRoute.value.name).toBe('Login');
+    expect(router.currentRoute.value.query.redirect).toBe('/tabs/debates/new?work_id=obra');
+  });
+
   it('impide a un usuario autenticado volver a /login redirigiendo a Cuenta', async () => {
     localStorage.setItem(AUTH_TOKEN_KEY, 'jwt-activo');
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify({ id: 'u1', username: 'ana' }));

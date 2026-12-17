@@ -150,4 +150,4 @@ Validar el funcionamiento completo del frontend Ionic Vue desarrollado en las it
 
 ## COMMITS RELACIONADOS
 
-- Iteración 21 pendiente de commit.
+- "8088a0d2a88d451b779c2174c61c16749e03b712"

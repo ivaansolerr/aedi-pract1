@@ -94,6 +94,17 @@
               </ion-label>
             </ion-item>
           </ion-list>
+          <div class="debate-actions">
+            <ion-button fill="outline" :router-link="{ name: 'Debates', query: { work_id: work.id } }">
+              Ver debates
+            </ion-button>
+            <ion-button
+              v-if="authStore.isAuthenticated"
+              :router-link="{ name: 'DebateCreate', query: { work_id: work.id } }"
+            >
+              Crear debate
+            </ion-button>
+          </div>
         </div>
       </div>
     </ion-content>
@@ -312,6 +323,13 @@ onIonViewWillEnter(() => {
   background: var(--ion-background-color, #fff);
   border-radius: 0.5rem;
   overflow: hidden;
+}
+
+.debate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .meta-list ion-item {

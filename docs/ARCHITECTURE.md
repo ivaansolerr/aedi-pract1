@@ -92,10 +92,12 @@ La arquitectura del frontend desacopla estrictamente la capa de presentación, l
 
 ## Frontend móvil (Ionic Vue)
 
-- `frontend-ionic/src/router/index.ts` usa Vue Router con los outlets de Ionic. Las pestañas Inicio, Obras y Cuenta comparten `TabsLayout.vue`. El catálogo y el detalle admiten acceso público y directo. Las rutas de creación, edición y sesión privada requieren autenticación.
+- `frontend-ionic/src/router/index.ts` usa Vue Router con los outlets de Ionic. Inicio, Obras, Debates y Cuenta comparten `TabsLayout.vue`. Los listados y las fichas admiten acceso público y directo. La creación y edición de obras, la creación de debates y la sesión privada requieren autenticación.
 - `src/services/api.ts` configura Axios a partir de `VITE_API_BASE_URL`, añade el JWT y notifica al store de autenticación ante un `401`. `src/stores/auth.ts` conserva la sesión en `localStorage`, la comprueba con `GET /api/auth/me` al arrancar y la limpia al cerrar sesión o caducar.
 - `src/stores/works.ts` centraliza catálogo, búsqueda, filtros, paginación y detalle. La API calcula los resultados y metadatos de paginación. Después de crear, editar o eliminar se sincronizan las páginas cargadas con los filtros activos. Los contadores de petición descartan respuestas obsoletas.
 - `WorksPage.vue` ofrece búsqueda, filtros, refresco y scroll infinito. `WorkDetailPage.vue` presenta la ficha y, con sesión iniciada, las acciones de edición y eliminación. `WorkFormPage.vue` comparte los campos y validaciones de creación y edición. El tema oscuro sigue la preferencia del sistema.
+- `src/services/debateService.ts` consume los endpoints de debates con el cliente Axios de Ionic. `src/stores/debates.ts` gestiona el listado, el detalle y la sincronización de páginas tras una escritura. Las rutas de la pestaña Debates usan `work_id` en la URL para conservar el filtro o preseleccionar la obra al abrir el formulario desde una ficha. El selector consulta obras por separado y conserva el estado del catálogo.
+- El detalle de debate ofrece el borrado cuando el usuario autenticado coincide con `debate.user_id`. Express comprueba la autoría en cada petición y devuelve `403` si otro usuario publicó el debate.
 - Playwright usa dos configuraciones. `playwright.config.ts` verifica la interfaz con respuestas controladas y `playwright.real.config.ts` arranca Express con una base en memoria y comprueba los contratos HTTP y la persistencia desde Ionic y el frontend Vue anterior.
 
 ---

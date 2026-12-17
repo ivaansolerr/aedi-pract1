@@ -50,3 +50,18 @@
 - En `frontend-vue`, ejecutar `npm test` y `npm run build`.
 - Para repetir la caída real, abrir Inicio por la IP local y comprobar «Backend conectado». Detener solo la instancia de Express de prueba y pulsar «Reintentar conexión» hasta ver «Backend desconectado». Arrancar Express en el mismo puerto y pulsar de nuevo para comprobar la recuperación.
 - Para la revisión manual pendiente, arrancar Express con datos de prueba y seguir [la configuración de red de Ionic](../README.md#43-arrancar-el-frontend-móvil-ionic-vue). Abrir Inicio y verificar la conexión. Recorrer catálogo, ficha y formularios, iniciar sesión y completar el CRUD. Repetir en vertical y horizontal y en ambos temas, comprobando teclado, iconos, botones, confirmación y navegación atrás.
+
+## Iteración 22 · Debates
+
+Validación del 17 de diciembre de 2026 sobre `8088a0d` con los cambios de la iteración 22 en el árbol de trabajo. Se usaron Chromium con el perfil Pixel 7 y la instancia aislada de Express de `playwright.real.config.ts`.
+
+| Caso | Resultado esperado | Resultado observado | Estado |
+|---|---|---|---|
+| Navegación Obras ↔ Debates | «Ver debates» abre el filtro para la obra. Tras alternar pestañas y volver del detalle se conservan la ficha de Obras y el listado de Debates. | Playwright con peticiones interceptadas comprobó las URLs, las pilas de ambas pestañas y las siete tarjetas tras paginar y volver. | Superada |
+| Lectura pública, fallo de conexión y reintento | El visitante puede consultar Debates. Un error muestra reintento y el listado vacío tiene su propio aviso. | El listado y el detalle se abrieron como visitante. En modo oscuro, la petición fallida mostró «Reintentar» y el siguiente intento mostró el estado vacío. | Superada |
+| Sesión caducada durante el borrado | El `401` limpia la sesión y la ficha sigue disponible en modo público. | Playwright verificó la retirada del token, el aviso de sesión caducada y que deja de aparecer la acción de borrado. | Superada |
+| Publicación desde la ficha de obra | La obra queda preseleccionada. Se rechazan textos demasiado cortos y una publicación válida se guarda en Express. | Los campos cortos mostraron errores. Con tres caracteres de título y cinco de descripción se recibió `201`, se abrió el debate y se mostraron el autor y la obra. | Superada |
+| Autoría, cancelación y borrado | El visitante no puede borrar. La cuenta autenticada que no es autora tampoco puede. Cancelar mantiene el debate y confirmar lo elimina. | Express devolvió `401` al visitante y `403` a la segunda cuenta. El autor conservó el debate al cancelar, volvió al listado filtrado al confirmar y la ficha eliminada pasó a devolver `404`. | Superada |
+| Publicación desde Debates | El selector permite elegir una obra fuera de su primera página y publicar en ella. | Se cargó una segunda página de obras, se eligió la obra objetivo y Express devolvió `201` para esa obra. | Superada |
+
+Regresión de la iteración 22. Pasaron 95 pruebas del backend, 62 de Vue y 86 de Ionic. En Playwright se verificaron 17 casos con peticiones interceptadas y 11 contra Express, entre las ejecuciones de regresión y los reintentos de los casos nuevos. También pasaron el lint, el tipado y la compilación de Ionic y el build de Vue.

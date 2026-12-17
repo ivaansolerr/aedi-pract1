@@ -518,6 +518,7 @@ test('cancela el borrado y después elimina desde un catálogo filtrado en modo 
   await expect(page.locator('ion-toast')).toContainText('Obra eliminada correctamente.');
   await expect(search).toHaveValue('original');
   await expect(catalogue.getByText('No hay obras que coincidan con los filtros.')).toBeVisible();
+  await expect(page.locator('ion-back-button[default-href="/tabs/works"]')).toBeHidden();
   await page.goForward();
   await expect(page).toHaveURL('/tabs/works/1');
   await expect(page.getByRole('alert')).toContainText('Obra no encontrada');

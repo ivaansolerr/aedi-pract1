@@ -20,7 +20,7 @@ export default defineConfig({
   projects: [
     {
       name: 'Ionic contra Express',
-      testMatch: '**/ionic.spec.ts',
+      testMatch: ['**/ionic.spec.ts', '**/debates.spec.ts'],
       use: { ...devices['Pixel 7'], baseURL: ionicURL },
     },
     {

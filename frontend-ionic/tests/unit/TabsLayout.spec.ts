@@ -29,7 +29,7 @@ describe('TabsLayout.vue y router', () => {
     });
   });
 
-  it('renderiza la barra de pestañas móviles con Inicio, Obras y Cuenta', async () => {
+  it('renderiza la barra de pestañas móviles con Inicio, Obras, Debates y Cuenta', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     await router.push('/tabs/home');
@@ -44,13 +44,14 @@ describe('TabsLayout.vue y router', () => {
     await flushPromises();
 
     const tabButtons = wrapper.findAllComponents(IonTabButton);
-    expect(tabButtons).toHaveLength(3);
+    expect(tabButtons).toHaveLength(4);
     expect(wrapper.text()).toContain('Inicio');
     expect(wrapper.text()).toContain('Obras');
     expect(wrapper.text()).toContain('Cuenta');
     expect(tabButtons[0].props('href')).toBe('/tabs/home');
     expect(tabButtons[1].props('href')).toBe('/tabs/works');
-    expect(tabButtons[2].props('href')).toBe('/tabs/account');
+    expect(tabButtons[2].props('href')).toBe('/tabs/debates');
+    expect(tabButtons[3].props('href')).toBe('/tabs/account');
     wrapper.unmount();
   });
 

@@ -3,6 +3,9 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { useAuthStore } from '@/stores/auth';
 import AccountPage from '@/views/AccountPage.vue';
+import DebateDetailPage from '@/views/DebateDetailPage.vue';
+import DebateFormPage from '@/views/DebateFormPage.vue';
+import DebatesPage from '@/views/DebatesPage.vue';
 import HomePage from '@/views/HomePage.vue';
 import LoginPage from '@/views/LoginPage.vue';
 import PrivateSessionPage from '@/views/PrivateSessionPage.vue';
@@ -58,6 +61,24 @@ export const routes: RouteRecordRaw[] = [
         component: WorkFormPage,
         props: true,
         meta: { requiresAuth: true },
+      },
+      {
+        path: 'debates',
+        name: 'Debates',
+        component: DebatesPage,
+      },
+      {
+        path: 'debates/new',
+        name: 'DebateCreate',
+        component: DebateFormPage,
+        props: (route) => ({ initialWorkId: typeof route.query.work_id === 'string' ? route.query.work_id : '' }),
+        meta: { requiresAuth: true },
+      },
+      {
+        path: 'debates/:id',
+        name: 'DebateDetail',
+        component: DebateDetailPage,
+        props: true,
       },
       {
         path: 'account',
