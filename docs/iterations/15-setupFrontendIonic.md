@@ -167,5 +167,5 @@ Configuración base completa y validada del frontend móvil en `/frontend-ionic`
 
 ## COMMITS RELACIONADOS
 
-- Pendiente de commit en la rama `practica-ionic`.
+- "c898b602b2cd688cf1042e155661bfd6276ab876"
 

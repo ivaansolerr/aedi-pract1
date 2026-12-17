@@ -5,6 +5,14 @@ export const AUTH_TOKEN_KEY = 'auth_token';
 export const AUTH_USER_KEY = 'auth_user';
 export const DEFAULT_API_BASE_URL = 'http://localhost:4000/api';
 
+export type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
 export function getApiBaseUrl(): string {
   return import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL;
 }
@@ -32,6 +40,7 @@ export function handleResponseError(error: AxiosError): Promise<never> {
     if (hadToken && !requestUrl.includes('/auth/login')) {
       localStorage.removeItem(AUTH_TOKEN_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
+      unauthorizedHandler?.();
     }
   }
   return Promise.reject(error);

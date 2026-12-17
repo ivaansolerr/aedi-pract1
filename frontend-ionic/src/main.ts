@@ -35,8 +35,18 @@ import '@ionic/vue/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
-const app = createApp(App).use(createPinia()).use(IonicVue).use(router);
+import { setUnauthorizedHandler } from '@/services/api';
+import { useAuthStore } from '@/stores/auth';
+
+const pinia = createPinia();
+const app = createApp(App).use(pinia).use(IonicVue).use(router);
+
+const authStore = useAuthStore(pinia);
+setUnauthorizedHandler(() => {
+  authStore.logout();
+});
 
 router.isReady().then(() => {
   app.mount('#app');
+  void authStore.initializeAuth();
 });

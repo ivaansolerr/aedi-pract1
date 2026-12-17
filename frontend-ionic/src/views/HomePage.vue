@@ -24,6 +24,12 @@
               El punto de encuentro para descubrir películas, series y libros, explorar fichas técnicas y debatir con
               otros aficionados.
             </p>
+            <p class="session-summary" data-testid="home-session-summary">
+              <template v-if="authStore.isAuthenticated">
+                Sesión iniciada como <strong>{{ authStore.user?.username || 'miembro' }}</strong>.
+              </template>
+              <template v-else> Navegando como <strong>visitante</strong>. </template>
+            </p>
             <div class="quick-actions">
               <ion-button expand="block" router-link="/tabs/works">
                 <ion-icon slot="start" :icon="libraryOutline" />
@@ -31,7 +37,7 @@
               </ion-button>
               <ion-button expand="block" fill="outline" router-link="/tabs/account">
                 <ion-icon slot="start" :icon="personCircleOutline" />
-                Mi cuenta
+                {{ authStore.isAuthenticated ? 'Mi cuenta' : 'Acceder a mi cuenta' }}
               </ion-button>
             </div>
           </ion-card-content>
@@ -100,8 +106,10 @@ import {
 import { onMounted, ref } from 'vue';
 
 import { healthService } from '@/services/healthService';
+import { useAuthStore } from '@/stores/auth';
 import type { HealthStatus } from '@/types/models';
 
+const authStore = useAuthStore();
 const isChecking = ref(true);
 const healthStatus = ref<HealthStatus | null>(null);
 
@@ -123,8 +131,14 @@ onMounted(() => {
 }
 
 .intro-text {
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
   line-height: 1.5;
+}
+
+.session-summary {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  color: var(--ion-color-medium);
 }
 
 .quick-actions {

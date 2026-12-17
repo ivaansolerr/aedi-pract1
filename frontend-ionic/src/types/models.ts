@@ -47,3 +47,18 @@ export interface HealthStatus {
 export interface ApiErrorResponse {
   message: string;
 }
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: User;
+  message?: string;
+}
+
+export interface ProfileResponse {
+  user: User;
+}

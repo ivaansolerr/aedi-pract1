@@ -1,8 +1,11 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
-import AccountPlaceholderPage from '@/views/AccountPlaceholderPage.vue';
+import { useAuthStore } from '@/stores/auth';
+import AccountPage from '@/views/AccountPage.vue';
 import HomePage from '@/views/HomePage.vue';
+import LoginPage from '@/views/LoginPage.vue';
+import PrivateSessionPage from '@/views/PrivateSessionPage.vue';
 import TabsLayout from '@/views/TabsLayout.vue';
 import WorksPlaceholderPage from '@/views/WorksPlaceholderPage.vue';
 
@@ -10,6 +13,12 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     redirect: '/tabs/home',
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: LoginPage,
+    meta: { guestOnly: true },
   },
   {
     path: '/tabs/',
@@ -31,8 +40,14 @@ export const routes: RouteRecordRaw[] = [
       },
       {
         path: 'account',
-        name: 'AccountPlaceholder',
-        component: AccountPlaceholderPage,
+        name: 'Account',
+        component: AccountPage,
+      },
+      {
+        path: 'account/session',
+        name: 'PrivateSession',
+        component: PrivateSessionPage,
+        meta: { requiresAuth: true },
       },
     ],
   },
@@ -45,6 +60,27 @@ export const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+});
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore();
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath },
+      replace: true,
+    };
+  }
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return {
+      path: '/tabs/account',
+      replace: true,
+    };
+  }
+
+  return true;
 });
 
 export default router;

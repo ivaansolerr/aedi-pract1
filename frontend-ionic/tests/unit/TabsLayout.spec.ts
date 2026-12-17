@@ -1,5 +1,6 @@
 import { IonTabButton, IonicVue } from '@ionic/vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '@/App.vue';
@@ -8,7 +9,9 @@ import { healthService } from '@/services/healthService';
 
 describe('TabsLayout.vue y router', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.restoreAllMocks();
+    setActivePinia(createPinia());
     vi.spyOn(healthService, 'checkHealth').mockResolvedValue({
       available: true,
       status: 'ok',
@@ -17,12 +20,14 @@ describe('TabsLayout.vue y router', () => {
   });
 
   it('renderiza la barra de pestañas móviles con Inicio, Obras y Cuenta', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
     await router.push('/tabs/home');
     await router.isReady();
 
     const wrapper = mount(App, {
       global: {
-        plugins: [IonicVue, router],
+        plugins: [pinia, IonicVue, router],
       },
     });
 
@@ -47,7 +52,7 @@ describe('TabsLayout.vue y router', () => {
     expect(router.currentRoute.value.name).toBe('WorksPlaceholder');
 
     await router.push('/tabs/account');
-    expect(router.currentRoute.value.name).toBe('AccountPlaceholder');
+    expect(router.currentRoute.value.name).toBe('Account');
 
     await router.push('/ruta-inexistente');
     expect(router.currentRoute.value.fullPath).toBe('/tabs/home');
