@@ -1,9 +1,9 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.starter',
-  appName: 'frontend-ionic',
-  webDir: 'dist'
+  appId: 'com.aedi.debatesficcion',
+  appName: 'Debates de Ficción',
+  webDir: 'dist',
 };
 
 export default config;

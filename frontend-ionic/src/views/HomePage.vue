@@ -2,60 +2,153 @@
   <ion-page>
     <ion-header :translucent="true">
       <ion-toolbar>
-        <ion-title>Blank</ion-title>
+        <ion-title>Debates de Ficción</ion-title>
       </ion-toolbar>
     </ion-header>
 
-    <ion-content :fullscreen="true">
+    <ion-content :fullscreen="true" class="ion-padding">
       <ion-header collapse="condense">
         <ion-toolbar>
-          <ion-title size="large">Blank</ion-title>
+          <ion-title size="large">Debates de Ficción</ion-title>
         </ion-toolbar>
       </ion-header>
 
-      <div id="container">
-        <strong>Ready to create an app?</strong>
-        <p>
-          Start with Ionic
-          <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components"
-            >UI Components</a
-          >
-        </p>
+      <div class="home-container">
+        <ion-card>
+          <ion-card-header>
+            <ion-card-subtitle>Plataforma comunitaria móvil</ion-card-subtitle>
+            <ion-card-title>Debates de Ficción</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <p class="intro-text">
+              El punto de encuentro para descubrir películas, series y libros, explorar fichas técnicas y debatir con
+              otros aficionados.
+            </p>
+            <div class="quick-actions">
+              <ion-button expand="block" router-link="/tabs/works">
+                <ion-icon slot="start" :icon="libraryOutline" />
+                Explorar obras
+              </ion-button>
+              <ion-button expand="block" fill="outline" router-link="/tabs/account">
+                <ion-icon slot="start" :icon="personCircleOutline" />
+                Mi cuenta
+              </ion-button>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+        <ion-card data-testid="backend-status-card">
+          <ion-card-header>
+            <ion-card-subtitle>Conectividad con API REST</ion-card-subtitle>
+            <ion-card-title>Estado del servidor</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <div v-if="isChecking" class="status-row">
+              <ion-spinner name="crescent" />
+              <span>Comprobando conexión con el backend...</span>
+            </div>
+
+            <div v-else class="status-content">
+              <div class="status-row">
+                <ion-chip :color="healthStatus?.available ? 'success' : 'danger'">
+                  <ion-icon :icon="healthStatus?.available ? checkmarkCircleOutline : alertCircleOutline" />
+                  <ion-label>
+                    {{ healthStatus?.available ? 'Backend conectado' : 'Backend desconectado' }}
+                  </ion-label>
+                </ion-chip>
+              </div>
+              <p v-if="healthStatus && !healthStatus.available && healthStatus.message" class="status-detail">
+                {{ healthStatus.message }}
+              </p>
+              <ion-button fill="clear" size="small" data-testid="retry-health-button" @click="verifyBackendConnection">
+                <ion-icon slot="start" :icon="refreshOutline" />
+                Reintentar conexión
+              </ion-button>
+            </div>
+          </ion-card-content>
+        </ion-card>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
+import {
+  IonButton,
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardSubtitle,
+  IonCardTitle,
+  IonChip,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonLabel,
+  IonPage,
+  IonSpinner,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/vue';
+import {
+  alertCircleOutline,
+  checkmarkCircleOutline,
+  libraryOutline,
+  personCircleOutline,
+  refreshOutline,
+} from 'ionicons/icons';
+import { onMounted, ref } from 'vue';
+
+import { healthService } from '@/services/healthService';
+import type { HealthStatus } from '@/types/models';
+
+const isChecking = ref(true);
+const healthStatus = ref<HealthStatus | null>(null);
+
+async function verifyBackendConnection(): Promise<void> {
+  isChecking.value = true;
+  healthStatus.value = await healthService.checkHealth();
+  isChecking.value = false;
+}
+
+onMounted(() => {
+  void verifyBackendConnection();
+});
 </script>
 
 <style scoped>
-#container {
-  text-align: center;
-
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.home-container {
+  max-width: 680px;
+  margin: 0 auto;
 }
 
-#container strong {
-  font-size: 20px;
-  line-height: 26px;
+.intro-text {
+  margin: 0 0 1rem;
+  line-height: 1.5;
 }
 
-#container p {
-  font-size: 16px;
-  line-height: 22px;
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
 
-  color: #8c8c8c;
+.status-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
 
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.status-detail {
   margin: 0;
-}
-
-#container a {
-  text-decoration: none;
+  font-size: 0.875rem;
+  color: var(--ion-color-medium);
 }
 </style>

@@ -1,17 +1,44 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
-import HomePage from '../views/HomePage.vue';
+import AccountPlaceholderPage from '@/views/AccountPlaceholderPage.vue';
+import HomePage from '@/views/HomePage.vue';
+import TabsLayout from '@/views/TabsLayout.vue';
+import WorksPlaceholderPage from '@/views/WorksPlaceholderPage.vue';
 
-const routes: RouteRecordRaw[] = [
+export const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/home',
+    redirect: '/tabs/home',
   },
   {
-    path: '/home',
-    name: 'Home',
-    component: HomePage,
+    path: '/tabs/',
+    component: TabsLayout,
+    children: [
+      {
+        path: '',
+        redirect: '/tabs/home',
+      },
+      {
+        path: 'home',
+        name: 'Home',
+        component: HomePage,
+      },
+      {
+        path: 'works',
+        name: 'WorksPlaceholder',
+        component: WorksPlaceholderPage,
+      },
+      {
+        path: 'account',
+        name: 'AccountPlaceholder',
+        component: AccountPlaceholderPage,
+      },
+    ],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/tabs/home',
   },
 ];
 

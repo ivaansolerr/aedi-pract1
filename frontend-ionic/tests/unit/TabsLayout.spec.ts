@@ -1,0 +1,55 @@
+import { IonTabButton, IonicVue } from '@ionic/vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import App from '@/App.vue';
+import router from '@/router';
+import { healthService } from '@/services/healthService';
+
+describe('TabsLayout.vue y router', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(healthService, 'checkHealth').mockResolvedValue({
+      available: true,
+      status: 'ok',
+      checkedAt: '2026-12-17T09:00:00.000Z',
+    });
+  });
+
+  it('renderiza la barra de pestañas móviles con Inicio, Obras y Cuenta', async () => {
+    await router.push('/tabs/home');
+    await router.isReady();
+
+    const wrapper = mount(App, {
+      global: {
+        plugins: [IonicVue, router],
+      },
+    });
+
+    await flushPromises();
+
+    const tabButtons = wrapper.findAllComponents(IonTabButton);
+    expect(tabButtons).toHaveLength(3);
+    expect(wrapper.text()).toContain('Inicio');
+    expect(wrapper.text()).toContain('Obras');
+    expect(wrapper.text()).toContain('Cuenta');
+    expect(tabButtons[0].props('href')).toBe('/tabs/home');
+    expect(tabButtons[1].props('href')).toBe('/tabs/works');
+    expect(tabButtons[2].props('href')).toBe('/tabs/account');
+  });
+
+  it('resuelve redirecciones y rutas hijas bajo /tabs', async () => {
+    await router.push('/');
+    await router.isReady();
+    expect(router.currentRoute.value.fullPath).toBe('/tabs/home');
+
+    await router.push('/tabs/works');
+    expect(router.currentRoute.value.name).toBe('WorksPlaceholder');
+
+    await router.push('/tabs/account');
+    expect(router.currentRoute.value.name).toBe('AccountPlaceholder');
+
+    await router.push('/ruta-inexistente');
+    expect(router.currentRoute.value.fullPath).toBe('/tabs/home');
+  });
+});

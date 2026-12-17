@@ -1,0 +1,49 @@
+export type WorkType = 'movie' | 'series' | 'book' | (string & {});
+
+export interface User {
+  id: string;
+  username: string;
+  email?: string;
+  avatar_url?: string | null;
+  bio?: string | null;
+  created_at?: string;
+}
+
+export interface Work {
+  id: string;
+  title: string;
+  type: WorkType;
+  genre: string;
+  release_year: number;
+  duration: string | number;
+  synopsis: string;
+  created_at?: string;
+}
+
+export interface Debate {
+  id: string;
+  work_id: string;
+  user_id: string;
+  title: string;
+  description: string;
+  created_at?: string;
+  author_username?: string;
+}
+
+export interface Pagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface HealthStatus {
+  available: boolean;
+  status: string;
+  checkedAt: string;
+  message?: string;
+}
+
+export interface ApiErrorResponse {
+  message: string;
+}
