@@ -108,7 +108,7 @@ const deleteCommentHandler = async (req, res) => {
   }
 };
 
-const { toggleSubscription } = require('../services/notificationService');
+const { toggleSubscription, getDebateSubscription, setDebateSubscription } = require('../services/notificationService');
 
 const subscribe = async (req, res) => {
   try {
@@ -123,12 +123,26 @@ const subscribe = async (req, res) => {
   }
 };
 
+const subscription = async (req, res, next) => {
+  const identity = { debateId: req.params.id, userId: req.user.id };
+  try {
+    const subscribed = req.method === 'GET'
+      ? await getDebateSubscription(identity)
+      : await setDebateSubscription({ ...identity, subscribed: req.method === 'PUT' });
+    return res.json({ subscribed });
+  } catch (error) {
+    if (error.statusCode === 404) return res.status(404).json({ message: error.message });
+    return next(error);
+  }
+};
+
 module.exports = {
   createForWork,
   getAll,
   getOne,
   createComment,
   subscribe,
+  subscription,
   update,
   remove,
   deleteCommentHandler

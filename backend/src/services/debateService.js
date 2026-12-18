@@ -15,6 +15,7 @@ const {
   sanitizeComment
 } = require('../models/commentModel');
 const { notifyDebateSubscribers } = require('./notificationService');
+const webPush = require('./webPushService');
 
 const createDebate = async ({ workId, userId, title, description }) => {
   if (!title || String(title).trim().length === 0) {
@@ -105,6 +106,7 @@ const addComment = async ({ debateId, userId, content }) => {
     authorId: userId
   });
 
+  webPush.notify(debateId, userId);
   return sanitizeComment(comment);
 };
 

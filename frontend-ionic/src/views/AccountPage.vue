@@ -31,6 +31,12 @@
               <strong>Correo:</strong> {{ authStore.user.email }}
             </p>
 
+            <push-settings
+              v-if="authStore.token"
+              :key="authStore.user?.id ?? authStore.token"
+              :token="authStore.token"
+            />
+
             <div class="account-actions">
               <ion-button
                 expand="block"
@@ -102,6 +108,7 @@ import { checkmarkCircleOutline, logInOutline, logOutOutline, shieldCheckmarkOut
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import PushSettings from '@/components/PushSettings.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const router = useRouter();

@@ -13,6 +13,22 @@ const {
   sanitizeNotification
 } = require('../models/notificationModel');
 
+const getDebateSubscription = async ({ debateId, userId }) => {
+  if (!await findDebateById(debateId)) {
+    const error = new Error('El debate no existe.');
+    error.statusCode = 404;
+    throw error;
+  }
+  return Boolean(await findSubscription({ debateId, userId }));
+};
+
+const setDebateSubscription = async ({ debateId, userId, subscribed }) => {
+  await getDebateSubscription({ debateId, userId });
+  if (subscribed) await createSubscription({ debateId, userId });
+  else await deleteSubscription({ debateId, userId });
+  return subscribed;
+};
+
 const toggleSubscription = async ({ debateId, userId }) => {
   const debate = await findDebateById(debateId);
   if (!debate) {
@@ -79,6 +95,8 @@ const markAsRead = async ({ notificationId, userId }) => {
 
 module.exports = {
   toggleSubscription,
+  getDebateSubscription,
+  setDebateSubscription,
   notifyDebateSubscribers,
   listUserNotifications,
   markAsRead

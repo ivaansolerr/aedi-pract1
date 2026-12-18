@@ -23,6 +23,9 @@ services:
       PORT: 4000
       DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       FRONTEND_ORIGIN: ${PWA_ORIGIN:?Define PWA_ORIGIN}
     depends_on:
       postgres:

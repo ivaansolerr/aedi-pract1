@@ -173,3 +173,46 @@ test('avisa de la nueva versión, permite aplazarla y la activa al aceptar', asy
   await expect(page.getByRole('heading', { name: 'Debates de Ficción' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pwa-test-reloaded'))).toBe('sí');
 });
+
+test('el Service Worker prepara la notificación push y el clic abre el debate', async ({ context, page }) => {
+  const debateId = randomUUID();
+  await page.goto('/');
+  await waitForWorker(page);
+  const worker = context.serviceWorkers().find((item) => item.url().endsWith('/sw.js'))!;
+  const received = await worker.evaluate(async (id) => {
+    const registration = Reflect.get(globalThis, 'registration') as ServiceWorkerRegistration;
+    const original = registration.showNotification;
+    let notification: { title: string; options?: NotificationOptions } | undefined;
+    registration.showNotification = async (title, options) => {
+      notification = { title, options };
+    };
+    try {
+      const EventType = Reflect.get(globalThis, 'PushEvent');
+      const event = new EventType('push', { data: JSON.stringify({ debateId: id }) });
+      let display = Promise.resolve();
+      event.waitUntil = (pending: Promise<void>) => {
+        display = pending;
+      };
+      globalThis.dispatchEvent(event);
+      await display;
+      return notification;
+    } finally {
+      registration.showNotification = original;
+    }
+  }, debateId);
+  expect(received).toMatchObject({ title: 'Debates de Ficción', options: { data: { debateId } } });
+
+  await worker.evaluate(async (id) => {
+    const event = new Event('notificationclick');
+    let navigation = Promise.resolve();
+    Object.assign(event, {
+      notification: { data: { debateId: id }, close: () => undefined },
+      waitUntil: (pending: Promise<void>) => {
+        navigation = pending;
+      },
+    });
+    globalThis.dispatchEvent(event);
+    await navigation;
+  }, debateId);
+  await expect(page).toHaveURL(`/tabs/debates/${debateId}`);
+});

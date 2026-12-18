@@ -38,6 +38,15 @@ export interface UpdateWorkData {
   synopsis?: string;
 }
 
+export interface DebateComment {
+  id: string;
+  debate_id: string;
+  user_id: string;
+  content: string;
+  author_name: string | null;
+  created_at: string;
+}
+
 export interface Debate {
   id: string;
   work_id: string;
@@ -47,6 +56,7 @@ export interface Debate {
   created_at: string;
   author_name: string | null;
   work_title: string | null;
+  comments?: DebateComment[];
 }
 
 export interface Pagination {

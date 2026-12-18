@@ -29,6 +29,7 @@ const createSubscription = async ({ debateId, userId }) => {
   const sql = `
     INSERT INTO debate_subscriptions (id, debate_id, user_id, created_at)
     VALUES ($1, $2, $3, $4)
+    ON CONFLICT (debate_id, user_id) DO NOTHING
     RETURNING id, debate_id, user_id, created_at
   `;
   const result = await query(sql, [subId, debateId, userId, createdAt]);

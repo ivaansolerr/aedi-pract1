@@ -136,4 +136,4 @@ Generar una aplicación móvil nativa para Android a partir del frontend Ionic V
 
 ## COMMITS RELACIONADOS
 
-- Pendiente del commit de la iteración.
+- "97bbe4bf14e57dbdf5fecd40bbc2534547501a63"

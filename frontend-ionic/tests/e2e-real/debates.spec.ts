@@ -111,3 +111,59 @@ test('Express: selecciona una obra fuera de la primera página y publica desde D
   expect((await created).status()).toBe(201);
   await expect(page.locator('.detail').getByText('Debate desde el listado', { exact: true })).toBeVisible();
 });
+
+test('Express: lee comentarios como visitante, sigue el debate y publica desde una segunda cuenta', async ({
+  page,
+  request,
+  data,
+}) => {
+  const workId = await data.createWork({ ...sampleWork, title: 'Obra con comentarios' });
+  const result = await request.post(`${apiURL}/works/${workId}/debates`, {
+    headers: data.headers,
+    data: { title: 'Debate con comentarios', description: 'Un debate para comprobar el seguimiento.' },
+  });
+  const { debate } = await result.json();
+  const url = `/tabs/debates/${debate.id}`;
+  await page.goto(url);
+  await expect(page.getByText('Todavía no hay comentarios.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Nuevo comentario' })).toHaveCount(0);
+  await login(page, data.email, data.password);
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Seguir el debate', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Dejar de seguir el debate' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Dejar de seguir el debate' })).toBeVisible();
+
+  const otherEmail = `${randomUUID()}@example.test`;
+  expect(
+    (
+      await request.post(`${apiURL}/auth/register`, {
+        data: { name: 'Otra cuenta', email: otherEmail, password: data.password },
+      })
+    ).status(),
+  ).toBe(201);
+  const second = await page
+    .context()
+    .browser()!
+    .newContext({ baseURL: new URL(page.url()).origin });
+  try {
+    const author = await second.newPage();
+    await login(author, otherEmail, data.password);
+    await author.goto(url);
+    await author.getByRole('button', { name: 'Publicar comentario' }).click();
+    await expect(author.getByText('Escribe un comentario antes de publicarlo.')).toBeVisible();
+    await author.getByRole('textbox', { name: 'Nuevo comentario' }).fill('Un comentario para la seguidora.');
+    await author.getByRole('button', { name: 'Publicar comentario' }).click();
+    await expect(author.getByText('Un comentario para la seguidora.')).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByText('Un comentario para la seguidora.')).toBeVisible();
+    const response = await request.get(`${apiURL}/notifications`, { headers: data.headers });
+    expect(
+      (await response.json()).notifications.some((item: { debate_id: string }) => item.debate_id === debate.id),
+    ).toBe(true);
+    await page.getByRole('button', { name: 'Dejar de seguir el debate' }).click();
+    await expect(page.getByRole('button', { name: 'Seguir el debate', exact: true })).toBeVisible();
+  } finally {
+    await second.close();
+  }
+});

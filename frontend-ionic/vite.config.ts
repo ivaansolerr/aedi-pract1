@@ -46,6 +46,9 @@ export default defineConfig(({ command, mode }) => {
       legacy(),
       VitePWA({
         disable: isAndroid,
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
         registerType: 'prompt',
         injectRegister: false,
         manifest: {
@@ -66,13 +69,8 @@ export default defineConfig(({ command, mode }) => {
           ],
         },
         includeAssets: ['icons/apple-touch.png', 'icons/debates.svg'],
-        workbox: {
-          clientsClaim: true,
+        injectManifest: {
           globPatterns: ['**/*.{html,js,css,woff,woff2,svg,png}'],
-          navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/(?:api|health)(?:\/|\?|$)/, /\.[^/]+(?:\?.*)?$/],
-          cleanupOutdatedCaches: true,
-          runtimeCaching: [],
         },
       }),
     ],

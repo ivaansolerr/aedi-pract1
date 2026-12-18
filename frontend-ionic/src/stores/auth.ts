@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY, setUnauthorizedHandler } from '@/services/api';
 import authService from '@/services/authService';
+import { deactivatePush } from '@/services/pushService';
 import type { ApiErrorResponse, LoginCredentials, LoginResponse, User } from '@/types/models';
 
 function parseStoredUser(rawUser: string | null): User | null {
@@ -46,7 +47,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout(): void {
+    const previousToken = token.value;
     clearSessionState();
+    if (previousToken) void deactivatePush(previousToken).catch(() => undefined);
     errorMessage.value = null;
   }
 

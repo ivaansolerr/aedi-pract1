@@ -43,6 +43,7 @@
             Eliminar debate
           </ion-button>
           <p v-if="deleteError" role="alert">{{ deleteError }}</p>
+          <debate-discussion :key="`${debate.id}:${auth.user?.id ?? auth.token ?? 'guest'}`" :debate="debate" />
         </template>
       </div>
     </ion-content>
@@ -81,6 +82,7 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import DebateDiscussion from '@/components/DebateDiscussion.vue';
 import DebateFacts from '@/components/DebateFacts.vue';
 import ShareResourceButton from '@/components/ShareResourceButton.vue';
 import { debateShareContent } from '@/services/shareService';

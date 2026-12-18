@@ -23,6 +23,7 @@ app.use('/api/works', workRoutes);
 app.use('/api/debates', debateRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', require('./routes/pushRoutes'));
 app.use('/api/messages', messageRoutes);
 
 app.get('/health', (req, res) => {
