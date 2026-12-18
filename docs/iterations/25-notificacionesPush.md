@@ -146,4 +146,4 @@ Implementar un sistema de notificaciones Web Push integrado con la PWA de Debate
 
 ## COMMITS RELACIONADOS
 
-- Pendiente del commit de la iteración.
+- "575d6520b5d06d136a228c916b68066270e65df9"
