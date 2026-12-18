@@ -4,9 +4,71 @@
 
 - Node.js y npm según los requisitos de Ionic del [README](../README.md).
 - Android Studio compatible con Capacitor 8, plataforma SDK de Android 36, Build-Tools 35.0.0 y JDK 21 para el Gradle Wrapper del proyecto. En Android Studio, instalar también Android SDK Platform-Tools y configurar un dispositivo virtual con Android Emulator y una imagen de sistema. [Entorno de Capacitor 8](https://capacitorjs.com/docs/v8/getting-started/environment-setup)
-- Dejar Express en ejecución en el equipo anfitrión. La configuración de desarrollo del repositorio usa el puerto 4000.
 
-## Compilar y sincronizar
+## APK de entrega con la API pública
+
+Desde `frontend-ionic`, con Node.js y el SDK ya disponibles, ejecutar:
+
+```bash
+npm ci
+VITE_API_BASE_URL=https://debatesficcion.duckdns.org/api \
+  VITE_PUBLIC_APP_ORIGIN=https://debatesficcion.duckdns.org \
+  npm run build:android
+npx --no-install cap sync android
+
+export ANDROID_HOME=/ruta/al/sdk
+export JAVA_HOME=/ruta/al/jdk-21
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+cd android
+./gradlew assembleRelease
+```
+
+`VITE_PUBLIC_APP_ORIGIN` establece el origen de los enlaces compartidos a las fichas. El APK de entrega usa la variante `release` y la clave de firma de pruebas de la práctica. Para reproducir la firma, indicar la ubicación del almacén existente y ejecutar desde `frontend-ionic/android`. `apksigner` solicita la contraseña si hace falta.
+
+```bash
+keystore=/ruta/al/debug.keystore
+build_tools="$ANDROID_HOME/build-tools/35.0.0"
+apk_dir=app/build/outputs/apk/release
+
+"$build_tools/zipalign" -P 16 -f 4 "$apk_dir/app-release-unsigned.apk" "$apk_dir/app-release-aligned.apk"
+"$build_tools/apksigner" sign --ks "$keystore" --ks-key-alias androiddebugkey \
+  --out "$apk_dir/debatesficcion-android.apk" "$apk_dir/app-release-aligned.apk"
+"$build_tools/apksigner" verify --verbose --print-certs "$apk_dir/debatesficcion-android.apk"
+"$build_tools/zipalign" -c -P 16 4 "$apk_dir/debatesficcion-android.apk"
+sha256sum "$apk_dir/debatesficcion-android.apk"
+```
+
+La salida queda en `frontend-ionic/android/app/build/outputs/apk/release/debatesficcion-android.apk`. Con un emulador iniciado o un móvil con depuración USB autorizada, ejecutar desde `frontend-ionic/android`:
+
+```bash
+adb devices
+adb install -r app/build/outputs/apk/release/debatesficcion-android.apk
+adb shell am start -n com.aedi.debatesficcion/.MainActivity
+```
+
+Si hay varios dispositivos, añadir `-s <serial>` después de `adb`. La actualización con `adb install -r` requiere que el APK instalado tenga la misma firma.
+
+Para repetir las comprobaciones del frontend, ejecutar desde `frontend-ionic`.
+
+```bash
+npm run lint
+npm run test:unit
+npm run test:e2e -- --grep 'comparte una obra'
+```
+
+La prueba de navegador usa respuestas de ejemplo y comprueba la compartición y la copia al portapapeles. Para comprobar Capacitor Share en Android, abrir una obra o un debate que exista, pulsar **Compartir** y verificar que aparece el selector del sistema con un enlace HTTPS al detalle correspondiente. Pulsar Atrás para cerrar el selector y volver a la ficha. [Capacitor Share](https://capacitorjs.com/docs/v8/apis/share)
+
+### Validación final
+
+- Compilación con JDK 21 y SDK 36. APK alineado y firma verificada. Paquete `com.aedi.debatesficcion`, Android 7.0 (API 24) como mínimo y API 36 como destino. El APK contiene la URL pública y Capacitor Share 8.0.3. La configuración de red de esta variante requiere HTTPS.
+- Instalación y arranque del APK firmado en Android 15 (AVD `AEDI_24_API35`). La pantalla inicial mostró **Backend conectado**. Las consultas de solo lectura a `/health`, `/api/works` y `/api/debates` devolvieron HTTP 200.
+- Lint correcto, 107 pruebas unitarias aprobadas y un recorrido de compartición y portapapeles aprobado en Chromium.
+- Capacitor Share abrió el selector nativo en Android 15 para enlaces HTTPS de ejemplo de una obra y de un debate. Al pulsar Atrás, Android devolvió el control a Ionic en ambos casos. Se invocó el plugin en la variante de depuración con la misma configuración web. El catálogo público estaba vacío durante la prueba, por lo que queda pendiente repetir el recorrido desde una ficha publicada en el APK de entrega.
+- SHA-256 del APK de entrega `48be482fe59c44798a3c5e2ba5c24a28e98d9f5129a183c677163104d30997a6`.
+
+## Compilar y sincronizar para desarrollo local
+
+Para este recorrido, dejar Express en ejecución en el equipo anfitrión. La configuración de desarrollo del repositorio usa el puerto 4000.
 
 Desde `frontend-ionic`, instalar las dependencias con `npm ci`. Crear `.env.android.local` con estas variables. Ajustar el puerto si Express escucha en otro.
 
@@ -27,7 +89,7 @@ npx cap open android
 
 Repetir la compilación y la sincronización después de modificar el frontend o el entorno. El build Android copia los recursos web al proyecto nativo y prescinde del Service Worker. Para distribuir la PWA se aplica su [guía de despliegue](PWA_DEPLOYMENT.md).
 
-## Ejecutar e instalar el APK
+## Ejecutar e instalar el APK de depuración
 
 En Android Studio, abrir **Device Manager**, iniciar un dispositivo virtual y elegirlo en el selector de ejecución. Pulsar **Run** para abrir Debates de Ficción. La alternativa de línea de comandos es `npx cap run android` desde `frontend-ionic`. [Ejecución de Capacitor en Android](https://capacitorjs.com/docs/v8/android)
 
@@ -50,7 +112,7 @@ En Windows, usar `gradlew.bat assembleDebug`. El paquete se instala con el ident
 
 Anotar la versión de Android, el identificador del AVD y los resultados. Para la evidencia, usar contenido de prueba y evitar mostrar credenciales, tokens o datos de otras cuentas.
 
-## Resultados del 18 de diciembre de 2026
+## Resultados de Android con Express local (iteración 24)
 
 | Comprobación | Resultado |
 |---|---|
