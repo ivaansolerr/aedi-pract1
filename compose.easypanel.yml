@@ -18,6 +18,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 4
+    networks:
+      default: {}
+      easypanel:
+        aliases:
+          - debatesficcion_app_frontend
 
   backend:
     image: aedi/backend:${APP_RELEASE:?Define APP_RELEASE}
@@ -70,6 +75,9 @@ services:
 networks:
   database:
     internal: true
+  easypanel:
+    external: true
+    name: easypanel
 
 volumes:
   postgres_data:

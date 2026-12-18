@@ -1,6 +1,6 @@
 # Producción en EasyPanel
 
-El dominio previsto es **debatesficcion.duckdns.org**. EasyPanel gestiona el dominio, el certificado y la redirección de HTTP a HTTPS con el Traefik existente. El destino interno es `frontend:80` por HTTP. Dentro del contenedor, Caddy sirve el build de Ionic y reenvía `/api` y `/health` a Express. PostgreSQL conserva los datos en el volumen nombrado `postgres_data`, en una red privada que comparte con Express.
+El dominio es **debatesficcion.duckdns.org**. EasyPanel gestiona el dominio, el certificado y la redirección de HTTP a HTTPS con el Traefik existente. El destino en el panel es el servicio `frontend`, puerto `80` por HTTP. Traefik llega al frontend mediante el alias `debatesficcion_app_frontend` en la red externa `easypanel`. Caddy sirve el build de Ionic y reenvía `/api` y `/health` a Express por la red `default`. PostgreSQL conserva los datos en el volumen nombrado `postgres_data`, en una red privada que comparte con Express.
 
 La entrada de este despliegue es [compose.easypanel.yml](../compose.easypanel.yml). La configuración del servidor HTTP se incorpora a la imagen bajo el target `easypanel`. Las reglas de rutas, caché y archivos estáticos son comunes al [despliegue autónomo](PWA_DEPLOYMENT.md).
 
@@ -10,6 +10,7 @@ La entrada de este despliegue es [compose.easypanel.yml](../compose.easypanel.ym
 2. Comprobar que el registro A de `debatesficcion.duckdns.org` apunta a la IPv4 pública del VPS en DuckDNS. Si hay un registro AAAA, debe apuntar a una IPv6 realmente accesible. Los puertos públicos 80 y 443 TCP pertenecen al Traefik existente. [DuckDNS](https://www.duckdns.org/spec.jsp) · [Firewall de Hostinger](https://www.hostinger.com/support/4805502-how-to-set-up-a-firewall-at-vps/)
 3. Generar en un entorno de confianza tres valores distintos con `openssl rand -hex 32`. Usarlos para `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD` y `JWT_SECRET`. La contraseña de aplicación se genera en hexadecimal porque Compose la inserta en la URI de PostgreSQL. Mantener los valores fuera de Git y de los registros.
 4. Si se activará Web Push, generar un par VAPID desde `backend` con `npx --no-install web-push generate-vapid-keys` tras instalar las dependencias. Usar un contacto real `mailto:` para `VAPID_SUBJECT`. Conservar el mismo par y el mismo JWT entre versiones. [Configuración de Web Push](PUSH_NOTIFICATIONS.md)
+5. Comprobar que la red overlay `easypanel` existe en el VPS y admite conexiones de contenedores (`Attachable=true`). Compose reutiliza esa red administrada por EasyPanel, y solo conecta a ella el frontend. [Redes externas en Docker Compose](https://docs.docker.com/reference/compose-file/networks/#external)
 
 ## 2. Crear el servicio Compose en EasyPanel
 
@@ -37,6 +38,17 @@ curl -fsS -o /dev/null -w '%{http_code}\n' "$origin/tabs/debates"
 curl -fsSI "$origin/sw.js"
 curl -fsSI "$origin/manifest.webmanifest"
 ```
+
+### Incidencia resuelta de HTTP 502
+
+Traefik y el frontend estaban en redes distintas. En el VPS se conectó manualmente el contenedor existente a la red overlay `easypanel`.
+
+```bash
+docker network connect --alias debatesficcion_app_frontend \
+  easypanel debatesficcion_app-frontend-1
+```
+
+Tras esa intervención, el endpoint público `/health` devolvió HTTP 200. La conexión y el alias quedan declarados en Compose para que se apliquen también al recrear el frontend en un despliegue. El frontend conserva `default` para alcanzar a Express.
 
 ## 3. Copia de seguridad, actualización y rollback
 
@@ -78,29 +90,42 @@ Si se importa una base de desarrollo, revisar sus cuentas de prueba y sus conten
 
 ## Validación local
 
-El Compose se puede arrancar con un proyecto aislado y secretos temporales. Probar desde otro contenedor de su red Docker mantiene el mismo enrutamiento interno que usa EasyPanel y evita publicar puertos en el host.
+Para reproducir la conectividad fuera del VPS, usar un proyecto aislado, secretos temporales y una red bridge que haga el papel de la red externa de EasyPanel. El archivo temporal solo cambia el nombre de la red externa en la prueba.
 
 ```bash
 umask 077
 cp deploy/easypanel.env.example deploy/easypanel.env
 # Rellenar los tres secretos locales con valores independientes y usar una etiqueta de prueba.
 ${EDITOR:-vi} deploy/easypanel.env
-docker compose --env-file deploy/easypanel.env -f compose.easypanel.yml -p debates-local config --quiet
-docker compose --env-file deploy/easypanel.env -f compose.easypanel.yml -p debates-local up --build -d --wait
-docker compose --env-file deploy/easypanel.env -f compose.easypanel.yml -p debates-local exec -T frontend wget -qO- http://frontend/health
-docker compose --env-file deploy/easypanel.env -f compose.easypanel.yml -p debates-local down
+docker network create debates-local-proxy
+override=$(mktemp)
+cat > "$override" <<'EOF'
+networks:
+  easypanel:
+    name: debates-local-proxy
+EOF
+compose_local() {
+  docker compose --env-file deploy/easypanel.env -f compose.easypanel.yml -f "$override" -p debates-local "$@"
+}
+compose_local config --quiet
+compose_local up --build -d --wait
+docker run --rm --network debates-local-proxy alpine +  wget -qO- http://debatesficcion_app_frontend/health
+compose_local down
+docker network rm debates-local-proxy
+rm "$override"
 ```
 
-`deploy/easypanel.env` es un archivo local ignorado por Git. En producción, el dominio y TLS los comprueba EasyPanel tras la puesta en servicio.
+`deploy/easypanel.env` es un archivo local ignorado por Git. La prueba local verifica la resolución del alias y la ruta hasta Express. EasyPanel gestiona el dominio y TLS en el VPS.
 
 ### Resultados
 
 | Comprobación | Resultado local |
 |---|---|
 | Servicios y red | Las tres imágenes arrancaron y los tres healthchecks quedaron sanos. Se comprobó que ningún contenedor tenía puertos publicados y que PostgreSQL solo compartía su red interna con Express. |
+| Red externa y recreación | Solo el frontend se unió a la red externa de prueba. Un contenedor en esa red accedió a `/health` con HTTP 200 mediante el alias `debatesficcion_app_frontend`, antes y después de recrear el frontend. |
 | Proxy y PWA | `/health` y `/api` llegaron a Express. Una ruta directa de Vue Router devolvió la SPA. El manifiesto y el Service Worker se sirvieron como archivos, con revalidación para el Service Worker y caché larga para los assets versionados. Un recurso inexistente devolvió 404. |
 | Cuenta y credenciales | Se confirmó que la base nueva carecía de la cuenta demo y su inicio de sesión devolvió 401. Una cuenta temporal se registró e inició sesión con JWT. Express devolvió la clave pública VAPID configurada. El frontend compilado apuntó a `https://debatesficcion.duckdns.org/api` y excluyó las credenciales demo. |
 | PostgreSQL | Express usó `aedi_app`, sin privilegios de superusuario ni de creación de tablas, bases o roles. Una obra de prueba siguió disponible al recrear PostgreSQL y reiniciar Express. |
 | Caída de la base | Al detener PostgreSQL, `/health` devolvió 503 a través del frontend. Volvió a devolver 200 al recuperar la base, sin reiniciar Express. |
 | Regresión de Express | 99 pruebas correctas. |
-| Dominio y TLS en EasyPanel | La validación local comprobó el destino HTTP interno. La configuración del dominio en el panel y la emisión del certificado quedan para la puesta en servicio autorizada. |
+| Dominio en EasyPanel | El endpoint público `/health` devolvió HTTP 200 tras la conexión manual, según la comprobación en el VPS. |
