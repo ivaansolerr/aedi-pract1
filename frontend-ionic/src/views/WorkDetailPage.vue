@@ -77,6 +77,7 @@
               <p class="synopsis">{{ work.synopsis }}</p>
             </ion-card-content>
           </ion-card>
+          <share-resource-button :content="workShareContent(work)" />
 
           <ion-list lines="full" class="meta-list">
             <ion-item>
@@ -167,6 +168,8 @@ import {
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import ShareResourceButton from '@/components/ShareResourceButton.vue';
+import { workShareContent } from '@/services/shareService';
 import { useAuthStore } from '@/stores/auth';
 import { useWorksStore, WORK_NOT_FOUND } from '@/stores/works';
 

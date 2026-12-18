@@ -25,6 +25,8 @@ El volumen de PostgreSQL se inicializa con `backend/schema.sql` cuando se crea p
 
 Si se utiliza otro alojamiento, compilar Ionic con `VITE_API_BASE_URL=https://dominio-de-la-api/api npm run build` y publicar `frontend-ionic/dist`. Configurar el fallback de Vue Router a `index.html` para rutas de la app. Servir el manifiesto y el Service Worker como archivos y revalidar el HTML y el Service Worker. Si frontend y API están en orígenes distintos, configurar `FRONTEND_ORIGIN` en Express con el origen exacto del frontend. La consulta de salud usa el mismo host de la API y la ruta `/health`.
 
+Para incluir enlaces a fichas al compartir, establecer `VITE_PUBLIC_APP_ORIGIN` con el origen HTTPS público del frontend en el build. Docker Compose lo toma de `PWA_ORIGIN`. Con la variable vacía se comparte texto.
+
 ## Instalación
 
 - **Android con Chrome**. Abrir la URL HTTPS, dejar que termine la primera carga y elegir **Instalar aplicación** en el menú, o seguir el aviso del navegador si aparece. Abrir **Debates** desde el icono de inicio. [Instalación en Chrome para Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid)

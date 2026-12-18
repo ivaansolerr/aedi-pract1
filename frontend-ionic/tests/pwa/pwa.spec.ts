@@ -128,6 +128,14 @@ test('la caché excluye la API privada y un guardado sin red conserva el formula
   expect(response.status()).toBe(201);
   const { work } = await response.json();
   await expect(page).toHaveURL(`/tabs/works/${work.id}`);
+  await page.evaluate(() => {
+    Object.defineProperties(navigator, {
+      share: { value: undefined },
+      clipboard: { value: { writeText: async (text: string) => sessionStorage.setItem('pwa-shared', text) } },
+    });
+  });
+  await page.getByRole('button', { name: 'Compartir', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pwa-shared'))).toBe(`${title}\nFantasía\n2000`);
   expect(
     (
       await request.delete(`${apiURL}/works/${work.id}`, { headers: { Authorization: `Bearer ${account.token}` } })

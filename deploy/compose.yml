@@ -33,6 +33,7 @@ services:
       context: ../frontend-ionic
       args:
         VITE_API_BASE_URL: ${PWA_ORIGIN:?Define PWA_ORIGIN}/api
+        VITE_PUBLIC_APP_ORIGIN: ${PWA_ORIGIN:?Define PWA_ORIGIN}
     restart: unless-stopped
     environment:
       PWA_DOMAIN: ${PWA_DOMAIN:?Define PWA_DOMAIN}

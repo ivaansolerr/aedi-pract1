@@ -42,4 +42,5 @@ npm-debug.log*
 # Env
 .env
 .env.local
+.env.android.local
 !.env.example

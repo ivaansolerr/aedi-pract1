@@ -36,7 +36,9 @@ Toda la documentación metodológica del proyecto se encuentra en el directorio 
   - [Iteración 20: Eliminación de obras en Ionic](docs/iterations/20-eliminacionObrasIonic.md)
   - [Iteración 21: Validación integral de Ionic](docs/iterations/21-validacionIntegralIonic.md)
   - [Iteración 23: PWA instalable y despliegue](docs/iterations/23-pwaDespliegueIonic.md)
+  - [Iteración 24: Aplicación nativa con Capacitor](docs/iterations/24-capacitorAppNativa.md)
 - [Guía de despliegue e instalación de la PWA](docs/PWA_DEPLOYMENT.md)
+- [Guía de compilación, ejecución e instalación en Android](docs/CAPACITOR_ANDROID.md)
 
 ---
 

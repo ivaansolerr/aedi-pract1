@@ -101,6 +101,7 @@ La arquitectura del frontend desacopla estrictamente la capa de presentación, l
 - Playwright usa tres configuraciones. `playwright.config.ts` verifica la interfaz con respuestas controladas y `playwright.real.config.ts` arranca Express con una base en memoria y comprueba los contratos HTTP desde Ionic y el frontend Vue anterior. `playwright.pwa.config.ts` prueba dos builds de Ionic con Service Worker y una instancia aislada de Express.
 - En el build PWA, Workbox precarga únicamente los archivos estáticos de Ionic. Las peticiones de API y salud pasan por la red. Una interrupción permite conservar la sesión local hasta revalidarla, y un `401` invalida la sesión. Las escrituras requieren confirmación del servidor. El aviso de actualización permite aplazar la recarga y protege los formularios con cambios pendientes.
 - El despliegue de referencia sirve Ionic y Express en el mismo origen HTTPS con Caddy y usa un volumen PostgreSQL. [Guía de despliegue](PWA_DEPLOYMENT.md)
+- El build Android empaqueta Ionic en el WebView de Capacitor sin Service Worker y conecta con Express mediante Capacitor HTTP. Las fichas usan un servicio común que prepara los datos públicos y los entrega a Capacitor Share, Web Share o al portapapeles. [Guía Android](CAPACITOR_ANDROID.md)
 
 ---
 

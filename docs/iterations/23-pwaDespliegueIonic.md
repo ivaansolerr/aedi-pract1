@@ -149,4 +149,4 @@ Convertir el frontend móvil desarrollado con Ionic Vue en una Progressive Web A
 
 ## COMMITS RELACIONADOS
 
-- Pendiente del commit de la iteración.
+- "93d8b6d5849d72588c3ace6876e4d0ab536703a5"

@@ -20,6 +20,31 @@ const debates = Array.from({ length: 7 }, (_, index) => ({
   created_at: '2026-12-17T09:00:00Z',
 }));
 
+test('comparte una obra y copia un debate desde las fichas públicas', async ({ page }) => {
+  await page.route('**/api/works/obra-1', (route) => route.fulfill({ json: { work } }));
+  await page.route('**/api/debates/1', (route) => route.fulfill({ json: { debate: debates[0] } }));
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: () => location.pathname.includes('/works/') },
+      share: { value: async (content: ShareData) => sessionStorage.setItem('shared', content.text ?? '') },
+      clipboard: { value: { writeText: async (text: string) => sessionStorage.setItem('copied', text) } },
+    });
+  });
+
+  await page.goto('/tabs/works/obra-1');
+  await page.getByRole('button', { name: 'Compartir', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('shared'))).toBe('Dune\nCiencia ficción\n1965');
+  await expect(page.getByRole('button', { name: 'Acciones de la obra' })).toHaveCount(0);
+
+  await page.goto('/tabs/debates/1');
+  await page.getByRole('button', { name: 'Compartir', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem('copied')))
+    .toContain('Debate 1\nUna descripción del debate.\nObra: Dune');
+  await expect(page.locator('ion-toast')).toContainText('Contenido copiado al portapapeles.');
+  await expect(page.getByRole('button', { name: 'Eliminar debate' })).toHaveCount(0);
+});
+
 test('navega desde la ficha al listado filtrado, pagina y conserva el contexto entre pestañas', async ({ page }) => {
   await page.route(/\/api\/works(?:\?|$)/, (route) =>
     route.fulfill({ json: { works: [work], pagination: { total: 1, totalPages: 1, limit: 6, page: 1 } } }),
@@ -52,11 +77,15 @@ test('navega desde la ficha al listado filtrado, pagina y conserva el contexto e
   await list.getByText('Debate 7', { exact: true }).click();
   await expect(page).toHaveURL('/tabs/debates/7?work_id=obra-1');
   await expect(page.locator('.detail').getByText('Por Ana · Dune')).toBeVisible();
+  const debateHeading = page.getByRole('heading', { name: 'Debate 7', exact: true });
 
   await page.getByRole('tab', { name: 'Obras' }).click();
   await expect(page).toHaveURL('/tabs/works/obra-1');
+  await expect(page.getByRole('heading', { name: 'Dune', exact: true })).toBeVisible();
+  await expect(debateHeading).toBeHidden();
   await page.getByRole('tab', { name: 'Debates' }).click();
   await expect(page).toHaveURL('/tabs/debates/7?work_id=obra-1');
+  await expect(debateHeading).toBeVisible();
   await page.locator('ion-toolbar').filter({ hasText: 'Detalle del debate' }).locator('ion-back-button').click();
   await expect(page).toHaveURL('/tabs/debates?work_id=obra-1');
   await expect(list.locator('ion-card')).toHaveCount(7);
@@ -89,6 +118,7 @@ test('un 401 al borrar conserva la ficha pública y desactiva el borrado', async
       : route.fulfill({ json: { debate: debates[0] } }),
   );
   await page.goto('/tabs/debates/1');
+  await expect(page.getByRole('button', { name: 'Compartir', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Eliminar debate' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Tu sesión ha caducado');

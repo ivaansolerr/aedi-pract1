@@ -28,6 +28,7 @@
               <debate-facts :debate="debate" />
             </ion-card-content>
           </ion-card>
+          <share-resource-button :content="debateShareContent(debate)" />
 
           <ion-button fill="outline" :router-link="{ name: 'WorkDetail', params: { id: debate.work_id } }">
             Ver obra
@@ -81,6 +82,8 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import DebateFacts from '@/components/DebateFacts.vue';
+import ShareResourceButton from '@/components/ShareResourceButton.vue';
+import { debateShareContent } from '@/services/shareService';
 import { useAuthStore } from '@/stores/auth';
 import { DEBATE_NOT_FOUND, useDebatesStore } from '@/stores/debates';
 

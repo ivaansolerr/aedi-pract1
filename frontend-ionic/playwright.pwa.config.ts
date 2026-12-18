@@ -16,7 +16,7 @@ export default defineConfig({
     },
     {
       command: 'node tests/pwa/serve-builds.mjs',
-      env: { PWA_URL: pwaURL, PWA_TEST_API_URL: apiURL },
+      env: { PWA_URL: pwaURL, PWA_TEST_API_URL: apiURL, VITE_PUBLIC_APP_ORIGIN: '' },
       url: pwaURL,
       timeout: 180_000,
     },

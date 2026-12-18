@@ -10,11 +10,14 @@ const ionCustomElements = new Set(['ion-buttons']);
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
-  if (command === 'build' && mode === 'production') {
+  const isAndroid = mode === 'android';
+  if (command === 'build' && (isAndroid || mode === 'production')) {
     const apiBase = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL ?? '';
     const apiURL = URL.canParse(apiBase) ? new URL(apiBase) : null;
+    const emulatorHttp = isAndroid && apiURL?.protocol === 'http:' && apiURL.hostname === '10.0.2.2';
     if (
-      apiURL?.protocol !== 'https:' ||
+      !apiURL ||
+      (apiURL.protocol !== 'https:' && !emulatorHttp) ||
       /^(localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::1\])$/i.test(apiURL.hostname) ||
       apiURL.pathname.replace(/\/$/, '') !== '/api' ||
       apiURL.username ||
@@ -22,7 +25,11 @@ export default defineConfig(({ command, mode }) => {
       apiURL.search ||
       apiURL.hash
     ) {
-      throw new Error('Configura VITE_API_BASE_URL con una URL HTTPS pública que termine en /api.');
+      throw new Error(
+        isAndroid
+          ? 'Configura VITE_API_BASE_URL con la API HTTPS o con http://10.0.2.2:4000/api para Android.'
+          : 'Configura VITE_API_BASE_URL con una URL HTTPS pública que termine en /api.',
+      );
     }
   }
 
@@ -38,6 +45,7 @@ export default defineConfig(({ command, mode }) => {
       }),
       legacy(),
       VitePWA({
+        disable: isAndroid,
         registerType: 'prompt',
         injectRegister: false,
         manifest: {

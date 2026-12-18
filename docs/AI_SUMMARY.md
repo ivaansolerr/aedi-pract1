@@ -30,6 +30,7 @@
     - Eliminación con menú de acciones, confirmación y sincronización del detalle y la paginación (Iteración 20)
     - Validación integral con Codex, incluyendo Playwright contra Express, regresión del frontend Vue y registro de resultados en [E2E_TEST_RUN_IONIC.md](E2E_TEST_RUN_IONIC.md) (Iteración 21)
     - PWA de Ionic con caché estática, recuperación de conexión y control de actualizaciones. Preparación y validación local del despliegue con Caddy, Express y PostgreSQL. [Guía de despliegue](PWA_DEPLOYMENT.md) (Iteración 23)
+    - Plataforma Android con Capacitor, servicio de compartición para Android, web y PWA, y compilación del APK de depuración. [Guía Android y resultados](CAPACITOR_ANDROID.md) (Iteración 24)
 
 # Partes modificadas manualmente
     - Nombres de los elementos de la base de datos

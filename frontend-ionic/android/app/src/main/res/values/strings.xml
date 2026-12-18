@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Debates de Ficción</string>
+    <string name="title_activity_main">Debates de Ficción</string>
+    <string name="package_name">com.aedi.debatesficcion</string>
+    <string name="custom_url_scheme">com.aedi.debatesficcion</string>
+</resources>
