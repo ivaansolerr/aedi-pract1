@@ -43,7 +43,7 @@ describe('useAuthStore', () => {
   it('initializeAuth cierra sesión y limpia almacenamiento si GET /api/auth/me rechaza el token', async () => {
     localStorage.setItem(AUTH_TOKEN_KEY, 'token-caducado');
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify({ id: 'u1', username: 'ana' }));
-    vi.spyOn(authService, 'getProfile').mockRejectedValue(new Error('Token inválido'));
+    vi.spyOn(authService, 'getProfile').mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
 
     const authStore = useAuthStore();
     await authStore.initializeAuth();
@@ -53,6 +53,24 @@ describe('useAuthStore', () => {
     expect(authStore.user).toBeNull();
     expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
     expect(localStorage.getItem(AUTH_USER_KEY)).toBeNull();
+  });
+
+  it('conserva la sesión durante una caída de red y revalida el perfil al reconectar', async () => {
+    localStorage.setItem(AUTH_TOKEN_KEY, 'token-valido');
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify({ id: 'u1', username: 'ana' }));
+    vi.spyOn(authService, 'getProfile')
+      .mockRejectedValueOnce(new Error('Sin conexión'))
+      .mockResolvedValueOnce({ user: { id: 'u1', username: 'ana-nueva' } });
+
+    const authStore = useAuthStore();
+    await authStore.initializeAuth();
+    expect(authStore.isInitialized).toBe(true);
+    expect(authStore.sessionPending).toBe(true);
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('token-valido');
+    expect(authStore.user?.username).toBe('ana');
+    await authStore.fetchCurrentUser();
+    expect(authStore.sessionPending).toBe(false);
+    expect(authStore.user?.username).toBe('ana-nueva');
   });
 
   it('login exitoso guarda token y usuario en el store y localStorage', async () => {

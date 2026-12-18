@@ -33,12 +33,14 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
   const isInitialized = ref(false);
+  const sessionPending = ref(false);
 
   const isAuthenticated = computed(() => Boolean(token.value));
 
   function clearSessionState(): void {
     token.value = null;
     user.value = null;
+    sessionPending.value = false;
     localStorage.removeItem(AUTH_TOKEN_KEY);
     localStorage.removeItem(AUTH_USER_KEY);
   }
@@ -53,17 +55,21 @@ export const useAuthStore = defineStore('auth', () => {
   });
 
   async function fetchCurrentUser(): Promise<User | null> {
-    if (!token.value) {
-      return null;
-    }
+    const storedToken = token.value;
+    if (!storedToken) return null;
 
     try {
       const data = await authService.getProfile();
+      if (token.value !== storedToken) return null;
       user.value = data.user;
+      sessionPending.value = false;
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
       return data.user;
     } catch (error: unknown) {
-      logout();
+      if (token.value === storedToken) {
+        if (axios.isAxiosError(error) && error.response?.status === 401) logout();
+        else sessionPending.value = true;
+      }
       throw error;
     }
   }
@@ -78,7 +84,7 @@ export const useAuthStore = defineStore('auth', () => {
       try {
         await fetchCurrentUser();
       } catch {
-        // La sesión inválida o caducada ya se limpió en fetchCurrentUser.
+        // El interceptor limpia una sesión rechazada. Un fallo transitorio permite revalidar más tarde.
       }
     } else {
       clearSessionState();
@@ -99,6 +105,7 @@ export const useAuthStore = defineStore('auth', () => {
       const data = await authService.login(credentials);
       token.value = data.token;
       user.value = data.user;
+      sessionPending.value = false;
       localStorage.setItem(AUTH_TOKEN_KEY, data.token);
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
       return data;
@@ -120,6 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoading,
     errorMessage,
     isInitialized,
+    sessionPending,
     isAuthenticated,
     initializeAuth,
     login,

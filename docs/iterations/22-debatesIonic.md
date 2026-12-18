@@ -152,4 +152,4 @@ Incorporar la gestión del recurso secundario de debates al frontend móvil Ioni
 
 ## COMMITS RELACIONADOS
 
-- Iteración 22 pendiente de commit.
+- "891c0ed6a1f89e7a58358169b63726d1af137ae3"

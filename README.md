@@ -35,6 +35,8 @@ Toda la documentación metodológica del proyecto se encuentra en el directorio 
   - [Iteración 19: Creación y edición de obras en Ionic](docs/iterations/19-creacionEdicionObrasIonic.md)
   - [Iteración 20: Eliminación de obras en Ionic](docs/iterations/20-eliminacionObrasIonic.md)
   - [Iteración 21: Validación integral de Ionic](docs/iterations/21-validacionIntegralIonic.md)
+  - [Iteración 23: PWA instalable y despliegue](docs/iterations/23-pwaDespliegueIonic.md)
+- [Guía de despliegue e instalación de la PWA](docs/PWA_DEPLOYMENT.md)
 
 ---
 
@@ -121,11 +123,13 @@ Existe una plantilla en `frontend-ionic/.env.example`:
 VITE_API_BASE_URL=http://localhost:4000/api
 ```
 
+El build de producción de Ionic requiere `VITE_API_BASE_URL` con una URL HTTPS terminada en `/api`. La [guía de despliegue](docs/PWA_DEPLOYMENT.md) describe la configuración de Caddy, Express y PostgreSQL. La URL pública queda pendiente de un servidor y un dominio.
+
 ---
 
 ## 6. Usuario de Prueba y Credenciales Demo
 
-Para probar y repetir las verificaciones del sistema de forma inmediata, se dispone de las credenciales del usuario de prueba existente en la base de datos:
+El backend de desarrollo crea una cuenta demo para las pruebas locales.
 
 | Campo | Valor |
 | :--- | :--- |
@@ -164,13 +168,16 @@ Instala las dependencias de `backend`, `frontend-ionic` y `frontend-vue` para ej
 ```bash
 npx playwright install chromium
 npm run lint
-npm run build
+VITE_API_BASE_URL=https://debates.example.org/api npm run build
 npm run test:unit
 npm run test:e2e
 npm run test:e2e:real
+npm run test:e2e:pwa
 ```
 
 `test:e2e` ejecuta la suite con peticiones interceptadas. `test:e2e:real` levanta un Express aislado con base en memoria y ambos frontends en la interfaz local. Usa los puertos 4400, 8210 y 5273, configurables con `E2E_BACKEND_PORT`, `E2E_IONIC_PORT` y `E2E_VUE_PORT`. Los recorridos y resultados están en [E2E_TEST_RUN_IONIC.md](docs/E2E_TEST_RUN_IONIC.md).
+
+`test:e2e:pwa` ejecuta dos builds de Ionic en Chromium y comprueba el arranque offline, la caché, la recuperación de red y la actualización del Service Worker. [Validación de la PWA](docs/PWA_DEPLOYMENT.md#validación-reproducible)
 
 ---
 

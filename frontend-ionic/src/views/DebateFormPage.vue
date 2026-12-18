@@ -70,6 +70,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import DebateWorkPicker from '@/components/DebateWorkPicker.vue';
+import { usePwaUpdateGuard } from '@/pwa/updateGuard';
 import { useAuthStore } from '@/stores/auth';
 import { useDebatesStore } from '@/stores/debates';
 import type { ApiErrorResponse } from '@/types/models';
@@ -85,6 +86,9 @@ const submitted = ref(false);
 const submissionError = ref('');
 const validTitle = computed(() => title.value.trim().length >= 3);
 const validDescription = computed(() => description.value.trim().length >= 5);
+usePwaUpdateGuard(
+  () => store.saving || Boolean(title.value || description.value || workId.value !== (props.initialWorkId ?? '')),
+);
 const listPath = computed(
   () =>
     router.resolve({ name: 'Debates', query: props.initialWorkId ? { work_id: props.initialWorkId } : {} }).fullPath,

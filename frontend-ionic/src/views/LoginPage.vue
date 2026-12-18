@@ -91,14 +91,18 @@
           </ion-card-content>
         </ion-card>
 
-        <ion-card>
+        <ion-card v-if="demoCredentials">
           <ion-card-header>
             <ion-card-subtitle>Ayuda para pruebas</ion-card-subtitle>
             <ion-card-title>Credenciales de prueba</ion-card-title>
           </ion-card-header>
           <ion-card-content>
-            <p class="demo-line"><strong>Correo:</strong> <code>ana@test.com</code></p>
-            <p class="demo-line"><strong>Contraseña:</strong> <code>12345678</code></p>
+            <p class="demo-line">
+              <strong>Correo:</strong> <code>{{ demoCredentials.email }}</code>
+            </p>
+            <p class="demo-line">
+              <strong>Contraseña:</strong> <code>{{ demoCredentials.password }}</code>
+            </p>
             <ion-button
               fill="outline"
               size="small"
@@ -156,6 +160,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 
 const email = ref('');
+const demoCredentials = import.meta.env.DEV ? { email: 'ana@test.com', password: '12345678' } : null;
 const password = ref('');
 const validationErrors = ref<ValidationErrors>({});
 
@@ -233,10 +238,12 @@ async function handleLogin(): Promise<void> {
 }
 
 function fillDemoCredentials(): void {
-  email.value = 'ana@test.com';
-  password.value = '12345678';
-  validationErrors.value = {};
-  authStore.clearError();
+  if (demoCredentials) {
+    email.value = demoCredentials.email;
+    password.value = demoCredentials.password;
+    validationErrors.value = {};
+    authStore.clearError();
+  }
 }
 </script>
 

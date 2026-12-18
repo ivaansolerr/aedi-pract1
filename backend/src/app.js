@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const { NODE_ENV, FRONTEND_ORIGIN } = require('./config/env');
 
 const authRoutes = require('./routes/authRoutes');
 const workRoutes = require('./routes/workRoutes');
@@ -10,8 +11,12 @@ const messageRoutes = require('./routes/messageRoutes');
 
 const app = express();
 
-app.use(cors());
+app.use(cors(NODE_ENV === 'production' ? { origin: FRONTEND_ORIGIN || false } : undefined));
 app.use(express.json());
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/works', workRoutes);
@@ -21,6 +26,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/messages', messageRoutes);
 
 app.get('/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.status(200).json({ status: 'ok' });
 });
 

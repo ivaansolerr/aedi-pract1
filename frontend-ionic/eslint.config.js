@@ -8,7 +8,7 @@ export default [
   ...defineConfigWithVueTs(
     {
       ignores: [
-        'dist/**', 'android/**', 'ios/**', 'playwright-report/**', 'test-results/**', 'test-results-real/**', 'blob-report/**',
+        'dist/**', 'android/**', 'ios/**', 'playwright-report/**', 'test-results/**', 'test-results-real/**', 'test-results-pwa/**', 'blob-report/**',
       ],
     },
     js.configs.recommended,

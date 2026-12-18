@@ -4,6 +4,8 @@ const { findAllWorks, createWork } = require('../models/workModel');
 const { createDebate } = require('../models/debateModel');
 
 async function seedData() {
+  if (process.env.NODE_ENV === 'production') return;
+
   try {
     // 1. Usuario demo para pruebas
     let user = await findUserByEmail('ana@test.com');

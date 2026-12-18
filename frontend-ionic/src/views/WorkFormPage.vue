@@ -177,6 +177,7 @@ import { alertCircleOutline } from 'ionicons/icons';
 import { computed, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router';
 
+import { usePwaUpdateGuard } from '@/pwa/updateGuard';
 import { useWorksStore, WORK_NOT_FOUND } from '@/stores/works';
 import type { CreateWorkData } from '@/types/models';
 
@@ -207,6 +208,7 @@ const loadError = ref<string | null>(null);
 const submitted = ref(false);
 const errors = ref<Record<string, string>>({});
 const saving = computed(() => store.saving);
+usePwaUpdateGuard(() => saving.value || hasUnsavedChanges.value);
 const saveError = computed(() => store.saveError);
 const showToast = ref(false);
 const toastMessage = ref('');

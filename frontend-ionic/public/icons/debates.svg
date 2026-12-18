@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Debates de Ficción</title>
+  <rect width="512" height="512" fill="#3b49df"/>
+  <path d="M153 153h206a24 24 0 0 1 24 24v135a24 24 0 0 1-24 24h-71l-39 35v-35h-96a24 24 0 0 1-24-24V177a24 24 0 0 1 24-24Z" fill="#fff"/>
+  <path d="M256 213v77m0-77c-20-17-40-21-66-18v76c26-3 46 2 66 19m0-77c20-17 40-21 66-18v76c-26-3-46 2-66 19" fill="none" stroke="#3b49df" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,8 +1,18 @@
 const app = require('./src/app');
-const { PORT } = require('./src/config/env');
+const { NODE_ENV, PORT } = require('./src/config/env');
+const { query } = require('./src/config/db');
 const { seedData } = require('./src/config/seed');
 
-app.listen(PORT, async () => {
-  console.log(`Backend escuchando en http://localhost:${PORT}`);
-  await seedData();
+async function start() {
+  if (NODE_ENV === 'production') {
+    await query('SELECT 1 FROM works LIMIT 1');
+  } else {
+    await seedData();
+  }
+  app.listen(PORT, () => console.log(`Backend escuchando en el puerto ${PORT}`));
+}
+
+start().catch(() => {
+  console.error('No se pudo iniciar el backend. Comprueba PostgreSQL y el esquema.');
+  process.exit(1);
 });

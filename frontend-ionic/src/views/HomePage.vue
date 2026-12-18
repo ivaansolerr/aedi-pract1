@@ -117,6 +117,9 @@ async function verifyBackendConnection(): Promise<void> {
   isChecking.value = true;
   healthStatus.value = await healthService.checkHealth();
   isChecking.value = false;
+  if (healthStatus.value.available && authStore.sessionPending) {
+    await authStore.fetchCurrentUser().catch(() => undefined);
+  }
 }
 
 onMounted(() => {
