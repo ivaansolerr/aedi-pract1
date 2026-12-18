@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { NODE_ENV, FRONTEND_ORIGIN } = require('./config/env');
+const { query } = require('./config/db');
 
 const authRoutes = require('./routes/authRoutes');
 const workRoutes = require('./routes/workRoutes');
@@ -26,9 +27,14 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/push', require('./routes/pushRoutes'));
 app.use('/api/messages', messageRoutes);
 
-app.get('/health', (req, res) => {
+app.get('/health', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.status(200).json({ status: 'ok' });
+  try {
+    await query('SELECT 1');
+    return res.status(200).json({ status: 'ok' });
+  } catch {
+    return res.status(503).json({ status: 'unavailable' });
+  }
 });
 
 app.use((err, req, res, next) => {

@@ -2,26 +2,14 @@
 
 ## Configuración de producción
 
-El despliegue de referencia usa [Docker Compose](../deploy/compose.yml). Caddy sirve el build de Ionic por HTTPS y reenvía `/api` y `/health` a Express. Express usa PostgreSQL en un volumen persistente. El navegador accede al frontend y a la API por el mismo origen.
+Para el VPS con Traefik y dominio DuckDNS, seguir la [guía de EasyPanel](EASYPANEL_DEPLOYMENT.md).
 
-1. Preparar un servidor con Docker Compose, un nombre DNS apuntando a él y entrada por los puertos 80 y 443. Caddy gestiona el certificado público. Para un entorno de prueba local puede usarse una CA interna.
-2. Copiar `deploy/production.env.example` a `deploy/production.env`. Ajustar las variables siguientes. Usar `openssl rand -hex 32` para generar un secreto JWT y un valor distinto para la contraseña de PostgreSQL.
-3. Ejecutar el despliegue desde la raíz del repositorio.
-
-| Variable | Valor que se debe configurar |
-|---|---|
-| `PWA_DOMAIN` | Nombre DNS público, sin esquema. |
-| `PWA_ORIGIN` | Origen público HTTPS, sin barra final. Compose añade `/api` al pasar `VITE_API_BASE_URL` al build. |
-| `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` | Base de datos, usuario y contraseña del servicio PostgreSQL. |
-| `DATABASE_URL` | URL privada de PostgreSQL, con host `postgres` en la configuración de referencia. Codificar la contraseña para URL si contiene caracteres reservados. |
-| `JWT_SECRET` | Secreto propio del backend. Los datos de autenticación y de PostgreSQL se configuran en el servidor. |
+El [Compose autónomo](../deploy/compose.yml) es la variante para un servidor donde Caddy puede atender directamente los puertos 80 y 443. Copiar `deploy/production.env.example` a `deploy/production.env`, establecer dominio y release, y generar valores distintos para `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD` y `JWT_SECRET` con `openssl rand -hex 32`. La URL PostgreSQL interna y el origen público se construyen en Compose. `PWA_ORIGIN` permite cambiar el origen explícitamente para las comprobaciones locales.
 
 ```bash
-docker compose --env-file deploy/production.env -f deploy/compose.yml up -d --build
-docker compose --env-file deploy/production.env -f deploy/compose.yml ps
+docker compose --env-file deploy/production.env -f deploy/compose.yml config --quiet
+docker compose --env-file deploy/production.env -f deploy/compose.yml up -d --build --wait
 ```
-
-El volumen de PostgreSQL se inicializa con `backend/schema.sql` cuando se crea por primera vez. Para una base existente, aplicar el esquema o las migraciones antes de arrancar la API y conservar el volumen al actualizar. La cuenta demo solo se siembra en desarrollo. Para las comprobaciones públicas, crear una cuenta de prueba mediante el registro de la API y eliminar los datos de las pruebas al terminar.
 
 Si se utiliza otro alojamiento, compilar Ionic con `VITE_API_BASE_URL=https://dominio-de-la-api/api npm run build` y publicar `frontend-ionic/dist`. Configurar el fallback de Vue Router a `index.html` para rutas de la app. Servir el manifiesto y el Service Worker como archivos y revalidar el HTML y el Service Worker. Si frontend y API están en orígenes distintos, configurar `FRONTEND_ORIGIN` en Express con el origen exacto del frontend. La consulta de salud usa el mismo host de la API y la ruta `/health`.
 

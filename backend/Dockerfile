@@ -6,4 +6,5 @@ RUN npm ci --omit=dev
 COPY src ./src
 COPY server.js schema.sql ./
 USER node
+EXPOSE 4000
 CMD ["node", "server.js"]

@@ -9,7 +9,11 @@ let isInMemory = false;
 
 if (DATABASE_URL && DATABASE_URL.trim().length > 0) {
   pool = new Pool({
-    connectionString: DATABASE_URL
+    connectionString: DATABASE_URL,
+    connectionTimeoutMillis: 2500
+  });
+  pool.on('error', () => {
+    console.warn('PostgreSQL cerró una conexión inactiva. Se abrirá otra al hacer la próxima consulta.');
   });
 } else {
   // Entorno de test o desarrollo sin PostgreSQL externo activo:

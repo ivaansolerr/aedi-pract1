@@ -7,8 +7,8 @@ const developmentSecret = 'dev-secret-change-me';
 const jwtSecret = process.env.JWT_SECRET?.trim();
 const databaseUrl = process.env.DATABASE_URL?.trim();
 
-if (isProduction && (!jwtSecret || jwtSecret === developmentSecret)) {
-  throw new Error('Configura un JWT_SECRET propio para producción.');
+if (isProduction && (!jwtSecret || Buffer.byteLength(jwtSecret) < 32 || jwtSecret === developmentSecret)) {
+  throw new Error('Configura un JWT_SECRET propio de al menos 32 bytes para producción.');
 }
 if (isProduction && !databaseUrl) {
   throw new Error('Configura DATABASE_URL con una base PostgreSQL persistente para producción.');

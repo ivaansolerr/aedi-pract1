@@ -8,7 +8,7 @@ const production = {
   ...process.env,
   NODE_ENV: 'production',
   JWT_SECRET: 'secret-only-used-by-the-production-validation-test',
-  DATABASE_URL: 'postgresql://test:test@localhost/test'
+  DATABASE_URL: 'postgresql://test:test@postgres/test'
 };
 
 function loadEnv(overrides) {
@@ -20,7 +20,7 @@ function loadEnv(overrides) {
 }
 
 test('producción exige un secreto explícito y una base persistente', () => {
-  for (const secret of ['', 'dev-secret-change-me']) {
+  for (const secret of ['', 'dev-secret-change-me', 'demasiado-corto']) {
     const result = loadEnv({ JWT_SECRET: secret });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /JWT_SECRET/);

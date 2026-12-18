@@ -1,0 +1,75 @@
+services:
+  frontend:
+    image: aedi/ionic-easypanel:${APP_RELEASE:?Define APP_RELEASE}
+    build:
+      context: ./frontend-ionic
+      target: easypanel
+      args:
+        VITE_API_BASE_URL: https://${PWA_DOMAIN:-debatesficcion.duckdns.org}/api
+        VITE_PUBLIC_APP_ORIGIN: https://${PWA_DOMAIN:-debatesficcion.duckdns.org}
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /srv/sw.js && test -s /srv/manifest.webmanifest && wget -q -O /dev/null http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  backend:
+    image: aedi/backend:${APP_RELEASE:?Define APP_RELEASE}
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://aedi_app:${POSTGRES_APP_PASSWORD:?Define POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-aedi_fiction_db}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      FRONTEND_ORIGIN: https://${PWA_DOMAIN:-debatesficcion.duckdns.org}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - default
+      - database
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aedi_fiction_db}
+      POSTGRES_USER: ${POSTGRES_USER:-aedi_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Define POSTGRES_APP_PASSWORD}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/schema.sql:/opt/aedi/schema.sql:ro
+      - ./deploy/postgres/app-role.sql:/opt/aedi/app-role.sql:ro
+      - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - database
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  postgres_data:
