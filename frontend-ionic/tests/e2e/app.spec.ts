@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-test('visits the app root url and navigates through mobile tabs', async ({ page }) => {
+test('opens login at the root and allows public navigation through mobile tabs', async ({ page }) => {
   await page.route(/\/api\/works(?:\?|$)/, (route) =>
     route.fulfill({
       json: {
@@ -11,8 +11,10 @@ test('visits the app root url and navigates through mobile tabs', async ({ page 
     }),
   );
   await page.goto('/');
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByTestId('login-submit-button')).toBeVisible();
 
-  await expect(page).toHaveURL(/\/tabs\/home$/);
+  await page.goto('/tabs/home');
   await expect(page.getByRole('heading', { name: 'Debates de Ficción' })).toBeVisible();
   await expect(page.locator('[data-testid="backend-status-card"]')).toBeVisible();
 
@@ -227,7 +229,7 @@ test('navegación móvil: pestaña Obras -> detalle -> volver (toolbar back) -> 
     }),
   );
 
-  await page.goto('/');
+  await page.goto('/tabs/home');
   await expect(page).toHaveURL(/\/tabs\/home$/);
 
   // Navegar a la pestaña Obras

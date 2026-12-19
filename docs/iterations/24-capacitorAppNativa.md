@@ -137,3 +137,8 @@ Generar una aplicación móvil nativa para Android a partir del frontend Ionic V
 ## COMMITS RELACIONADOS
 
 - "97bbe4bf14e57dbdf5fecd40bbc2534547501a63"
+- `b8ea729` (instrucciones posteriores de compilación y validación del APK de release).
+
+## Revisión posterior al desarrollo
+
+La guía describe cómo recuperar los archivos nativos versionados desde el historial de la entrega y sincronizar el build Android. También enlaza el vídeo de Share desde fichas publicadas y las capturas reubicadas. Se generó y verificó el APK release firmado de la última revisión con el backend público. El estudiante confirmó en un emulador Pixel 2 con Android 14 la instalación, el login inicial, la carga del catálogo y la compartición nativa. [Verificación del APK release definitivo](../CAPACITOR_ANDROID.md#verificación-del-apk-release-definitivo)

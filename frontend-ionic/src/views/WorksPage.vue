@@ -3,6 +3,9 @@
     <ion-header>
       <ion-toolbar>
         <ion-title>Obras</ion-title>
+        <ion-buttons v-if="authStore.isAuthenticated" slot="end">
+          <ion-button @click="handleLogout">Cerrar sesión</ion-button>
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
@@ -68,24 +71,26 @@
           }}
         </p>
 
-        <ion-card
-          v-for="work in store.works"
-          :key="work.id"
-          class="work-card"
-          @click="goToDetail(work.id)"
-          role="button"
-          tabindex="0"
-          @keyup.enter="goToDetail(work.id)"
-          @keyup.space.prevent="goToDetail(work.id)"
-        >
-          <ion-card-header>
-            <ion-card-title>{{ work.title }}</ion-card-title>
-            <ion-card-subtitle
-              >{{ workTypes[work.type] ?? work.type }} · {{ work.genre }} · {{ work.release_year }}</ion-card-subtitle
-            >
-          </ion-card-header>
-          <ion-card-content class="synopsis">{{ work.synopsis }}</ion-card-content>
-        </ion-card>
+        <ion-list v-if="store.works.length" class="work-list" lines="none" aria-label="Obras del catálogo">
+          <ion-card
+            v-for="work in store.works"
+            :key="work.id"
+            class="work-card"
+            @click="goToDetail(work.id)"
+            role="button"
+            tabindex="0"
+            @keyup.enter="goToDetail(work.id)"
+            @keyup.space.prevent="goToDetail(work.id)"
+          >
+            <ion-card-header>
+              <ion-card-title>{{ work.title }}</ion-card-title>
+              <ion-card-subtitle
+                >{{ workTypes[work.type] ?? work.type }} · {{ work.genre }} · {{ work.release_year }}</ion-card-subtitle
+              >
+            </ion-card-header>
+            <ion-card-content class="synopsis">{{ work.synopsis }}</ion-card-content>
+          </ion-card>
+        </ion-list>
 
         <ion-infinite-scroll :disabled="!store.hasMore || Boolean(store.errorMessage)" @ionInfinite="loadMore">
           <ion-infinite-scroll-content loading-text="Cargando más obras…" />
@@ -102,6 +107,7 @@
 <script setup lang="ts">
 import {
   IonButton,
+  IonButtons,
   IonCard,
   IonCardContent,
   IonCardHeader,
@@ -115,6 +121,7 @@ import {
   IonInfiniteScroll,
   IonInfiniteScrollContent,
   IonInput,
+  IonList,
   IonPage,
   IonRefresher,
   IonRefresherContent,
@@ -147,6 +154,11 @@ let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 function goToCreate(): void {
   router.push({ name: 'WorkCreate' });
+}
+
+async function handleLogout(): Promise<void> {
+  authStore.logout();
+  await router.replace({ name: 'Login' });
 }
 
 function searchByTitle(event: SearchbarCustomEvent): void {
@@ -238,6 +250,11 @@ ion-searchbar {
 
 ion-card {
   margin-inline: 0;
+}
+
+.work-list {
+  background: transparent;
+  padding: 0;
 }
 
 .work-card {

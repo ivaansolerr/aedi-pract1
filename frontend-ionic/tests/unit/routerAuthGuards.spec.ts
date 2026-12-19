@@ -47,8 +47,9 @@ describe('Guardias de navegación y protección de rutas privadas', () => {
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify({ id: 'u1', username: 'ana' }));
     setActivePinia(createPinia());
 
-    await router.push('/tabs/account');
+    await router.push('/');
     await router.isReady();
+    expect(router.currentRoute.value.path).toBe('/tabs/home');
     await router.push('/login');
 
     expect(router.currentRoute.value.path).toBe('/tabs/account');

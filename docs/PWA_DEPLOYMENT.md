@@ -56,3 +56,7 @@ npm run test:e2e:pwa
 | Vue anterior | 62 pruebas correctas y build completado. |
 | URL pública y certificado público | Pendientes de un servidor y un dominio. La prueba HTTPS se hizo en el equipo de desarrollo usando una CA local. |
 | Instalación en Android o iOS físico | Pendiente de acceso a un dispositivo. |
+
+## Evidencias posteriores al despliegue
+
+El [vídeo en iPhone físico](evidence/iphone/pwa-sin-conexion.mp4) muestra la [PWA pública](https://debatesficcion.duckdns.org/) abierta desde el icono de inicio. Con la app abierta, el modo avión provoca el aviso de desconexión y el mensaje de error del catálogo. Tras restablecer la red, el catálogo vuelve a funcionar. Esta prueba manual corresponde a la versión publicada anterior. El arranque en frío sin conexión de la revisión final se comprobó en Chromium. [Informe de la revisión](E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil)

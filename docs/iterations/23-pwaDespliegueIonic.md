@@ -150,3 +150,8 @@ Convertir el frontend móvil desarrollado con Ionic Vue en una Progressive Web A
 ## COMMITS RELACIONADOS
 
 - "93d8b6d5849d72588c3ace6876e4d0ab536703a5"
+- `c59d318` y `383c9b5` (configuración posterior del despliegue existente en EasyPanel).
+
+## Revisión posterior al desarrollo
+
+La suite de PWA comprueba que la entrada de invitado abre Login con red o desde el precache y verifica la recuperación del listado al reconectar. El vídeo del iPhone físico muestra el arranque de la PWA instalada, el aviso al perder la red y la recuperación del catálogo en la versión pública anterior a la revisión final. [Evidencias de la PWA](../PWA_DEPLOYMENT.md#evidencias-posteriores-al-despliegue)

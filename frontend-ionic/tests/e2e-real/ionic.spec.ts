@@ -47,13 +47,14 @@ test('API real: salud, catálogo y ficha públicos, guardias y escrituras sin JW
   const id = await data.createWork({ ...sampleWork, title });
 
   const health = responseFor(page, 'GET', `${backendURL}/health`);
-  await page.goto('/');
+  await page.goto('/tabs/home');
   expect((await health).status()).toBe(200);
   await expect(page.getByTestId('backend-status-card')).toContainText('Backend conectado');
   await page.getByRole('tab', { name: 'Obras' }).click();
   const catalogue = page.getByTestId('works-catalogue');
   await catalogue.getByPlaceholder('Buscar por título').fill(title);
-  await catalogue.getByText(title, { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toHaveCount(0);
+  await catalogue.locator('ion-list').getByText(title, { exact: true }).click();
   await expect(page).toHaveURL(`/tabs/works/${id}`);
   await expect(page.locator('ion-title').getByText(title, { exact: true })).toBeVisible();
   await page.reload();
@@ -73,7 +74,7 @@ test('API real: salud, catálogo y ficha públicos, guardias y escrituras sin JW
   expect((await after.json()).works).toEqual([expect.objectContaining({ id, title })]);
 });
 
-test('API real: login incorrecto, sesión persistente y cierre', async ({ page, data }) => {
+test('API real: login incorrecto, sesión persistente y cierre desde Obras', async ({ page, data }) => {
   await page.goto('/tabs/account/session');
   expect((await submitLogin(page, data.email, 'Contraseña incorrecta')).status()).toBe(401);
   await expect(page.getByTestId('login-error-banner')).toContainText('Credenciales incorrectas');
@@ -83,8 +84,14 @@ test('API real: login incorrecto, sesión persistente y cierre', async ({ page, 
   const profile = responseFor(page, 'GET', `${apiURL}/auth/me`);
   await page.reload();
   expect((await profile).status()).toBe(200);
-  await page.getByTestId('private-logout-button').click();
-  await expect(page.getByTestId('account-visitor-card')).toBeVisible();
+  await page.getByRole('tab', { name: 'Obras' }).click();
+  await expect(page).toHaveURL('/tabs/works');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByTestId('login-submit-button')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('auth_token'))).toBeNull();
+  await page.goBack();
+  await expect(page.getByTestId('private-session-card')).not.toBeVisible();
   await page.goto('/tabs/account/session');
   await expect(page).toHaveURL('/login?redirect=/tabs/account/session');
 });

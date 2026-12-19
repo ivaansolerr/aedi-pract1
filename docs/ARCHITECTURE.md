@@ -92,10 +92,10 @@ La arquitectura del frontend desacopla estrictamente la capa de presentación, l
 
 ## Frontend móvil (Ionic Vue)
 
-- `frontend-ionic/src/router/index.ts` usa Vue Router con los outlets de Ionic. Inicio, Obras, Debates y Cuenta comparten `TabsLayout.vue`. Los listados y las fichas admiten acceso público y directo. La creación y edición de obras, la creación de debates y la sesión privada requieren autenticación.
-- `src/services/api.ts` configura Axios a partir de `VITE_API_BASE_URL`, añade el JWT y notifica al store de autenticación ante un `401`. `src/stores/auth.ts` conserva la sesión en `localStorage`, la comprueba con `GET /api/auth/me` al arrancar y la limpia al cerrar sesión o caducar.
+- `frontend-ionic/src/router/index.ts` usa Vue Router con los outlets de Ionic. La raíz abre Login sin sesión guardada e Inicio con sesión guardada. Inicio, Obras, Debates y Cuenta comparten `TabsLayout.vue`. Los listados y las fichas de obras y debates admiten acceso directo de visitantes. La creación y edición de obras, la creación de debates y la sesión privada requieren autenticación. La guardia vuelve a comprobar el acceso al recuperar una ruta privada con Atrás.
+- `src/services/api.ts` configura Axios a partir de `VITE_API_BASE_URL`, añade el JWT y notifica al store de autenticación ante un `401`. `src/stores/auth.ts` conserva la sesión en `localStorage`, la comprueba con `GET /api/auth/me` al arrancar y la limpia al cerrar sesión o caducar. Obras llama al mismo `logout()` de Cuenta y reemplaza la ruta por Login. El store centraliza la desvinculación de Web Push del dispositivo.
 - `src/stores/works.ts` centraliza catálogo, búsqueda, filtros, paginación y detalle. La API calcula los resultados y metadatos de paginación. Después de crear, editar o eliminar se sincronizan las páginas cargadas con los filtros activos. Los contadores de petición descartan respuestas obsoletas.
-- `WorksPage.vue` ofrece búsqueda, filtros, refresco y scroll infinito. `WorkDetailPage.vue` presenta la ficha y, con sesión iniciada, las acciones de edición y eliminación. `WorkFormPage.vue` comparte los campos y validaciones de creación y edición. El tema oscuro sigue la preferencia del sistema.
+- `WorksPage.vue` agrupa las tarjetas en `IonList` y ofrece búsqueda, filtros, refresco y scroll infinito. `WorkDetailPage.vue` presenta la ficha y, con sesión iniciada, las acciones de edición y eliminación. `WorkFormPage.vue` comparte los campos y validaciones de creación y edición. Pinia mantiene los resultados sincronizados cuando Ionic conserva una vista en la pila. El tema oscuro sigue la preferencia del sistema.
 - `src/services/debateService.ts` consume los endpoints de debates con el cliente Axios de Ionic. `src/stores/debates.ts` gestiona el listado, el detalle y la sincronización de páginas tras una escritura. Las rutas de la pestaña Debates usan `work_id` en la URL para conservar el filtro o preseleccionar la obra al abrir el formulario desde una ficha. El selector consulta obras por separado y conserva el estado del catálogo.
 - El detalle de debate ofrece el borrado cuando el usuario autenticado coincide con `debate.user_id`. Express comprueba la autoría en cada petición y devuelve `403` si otro usuario publicó el debate.
 - Playwright usa tres configuraciones. `playwright.config.ts` verifica la interfaz con respuestas controladas y `playwright.real.config.ts` arranca Express con una base en memoria y comprueba los contratos HTTP desde Ionic y el frontend Vue anterior. `playwright.pwa.config.ts` prueba dos builds de Ionic con Service Worker y una instancia aislada de Express.
@@ -103,6 +103,16 @@ La arquitectura del frontend desacopla estrictamente la capa de presentación, l
 - El despliegue de referencia sirve Ionic y Express en el mismo origen HTTPS con Caddy y usa un volumen PostgreSQL. [Guía de despliegue](PWA_DEPLOYMENT.md)
 - Las fichas de Ionic usan los comentarios y suscripciones de Express. El transporte Web Push selecciona los endpoints de los seguidores, excluye al autor y entrega mediante VAPID. El Service Worker de la PWA muestra el aviso y abre la ficha. [Arquitectura de Web Push](PUSH_NOTIFICATIONS.md)
 - El build Android empaqueta Ionic en el WebView de Capacitor sin Service Worker y conecta con Express mediante Capacitor HTTP. Las fichas usan un servicio común que prepara los datos públicos y los entrega a Capacitor Share, Web Share o al portapapeles. [Guía Android](CAPACITOR_ANDROID.md)
+
+### Relación con el frontend de la práctica 4
+
+| Área | Reutilización y adaptación |
+|---|---|
+| API de Express | El cliente móvil reutiliza los contratos REST, el esquema de datos y la autorización del servidor. Los endpoints de seguimiento, comentarios y Web Push se cubren en sus iteraciones. |
+| Cliente Axios y servicios | Los equivalentes móviles de `api.js`, `authService.js`, `workService.js` y `debateService.js` conservan la separación de llamadas HTTP y vistas. Se adaptan a TypeScript, la configuración por entorno y los estados de red de Ionic y PWA. |
+| Stores Pinia | La sesión conserva el JWT y los datos del usuario. Obras y Debates conservan el estado compartido y la paginación del servidor. Se adaptan al scroll incremental, al reintento de página y a las vistas que Ionic mantiene en memoria. |
+| Componentes y navegación | Ionic implementa nuevas vistas, pestañas, páginas de formularios y acciones de ficha sobre el mismo dominio. El botón flotante inicia el alta, el menú de la ficha agrupa editar y borrar, y un diálogo confirma el borrado. El formulario tiene su propia pantalla para disponer de espacio con el teclado abierto. |
+| PWA, Share y Web Push | El registro del Service Worker, los controles de instalación y actualización, el selector del sistema y la gestión del permiso del dispositivo se incorporan al frontend móvil. |
 
 ---
 

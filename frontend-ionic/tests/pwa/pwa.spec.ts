@@ -36,7 +36,8 @@ test.beforeEach(async ({ request }) => {
 
 test('manifiesto, iconos e interfaz disponibles para arrancar sin conexión', async ({ page, context, request }) => {
   await page.goto('/');
-  await expect(page.getByText('Backend conectado', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByTestId('login-submit-button')).toBeVisible();
   await waitForWorker(page);
   const manifestLink = await page.locator('link[rel="manifest"]').getAttribute('href');
   expect(manifestLink).toBeTruthy();
@@ -64,7 +65,8 @@ test('manifiesto, iconos e interfaz disponibles para arrancar sin conexión', as
 
   await context.setOffline(true);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Debates de Ficción' })).toBeVisible();
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByTestId('login-submit-button')).toBeVisible();
   await page.goto('/tabs/debates');
   await expect(page.getByRole('heading', { name: 'Debates', exact: true })).toBeVisible();
   await expect(page.getByText('No se pudieron cargar los debates.', { exact: false })).toBeVisible();
@@ -170,7 +172,7 @@ test('avisa de la nueva versión, permite aplazarla y la activa al aceptar', asy
   const reloaded = page.waitForEvent('load');
   await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
   await reloaded;
-  await expect(page.getByRole('heading', { name: 'Debates de Ficción' })).toBeVisible();
+  await expect(page.getByTestId('login-submit-button')).toBeVisible();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pwa-test-reloaded'))).toBe('sí');
 });
 

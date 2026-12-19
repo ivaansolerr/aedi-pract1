@@ -236,7 +236,7 @@ Implementación completada según PLAN. Las pruebas unitarias validan toda la l�
 
 ## COMMITS RELACIONADOS
 
-- ""
+- `9930001b362accc29076483da783e2b1c289a29a` (implementación de la iteración).
 
 ## Revisión posterior con Codex
 

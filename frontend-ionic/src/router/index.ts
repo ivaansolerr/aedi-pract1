@@ -17,7 +17,7 @@ import WorksPage from '@/views/WorksPage.vue';
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/tabs/home',
+    redirect: () => (useAuthStore().isAuthenticated ? { name: 'Home' } : { name: 'Login' }),
   },
   {
     path: '/login',

@@ -199,3 +199,9 @@ El commit relacionado contiene la implementación de autenticación JWT, persist
 ## COMMITS RELACIONADOS
 
 - "4bb1569cbc5dda4d47e725f8da7e01df3ef94650"
+
+## Revisión posterior al desarrollo
+
+- **Cambio y motivo.** El enunciado de la práctica móvil pide abrir el formulario de login desde la raíz cuando no hay sesión. Los enlaces directos a fichas siguen siendo públicos. Obras incorpora un botón de cierre de sesión que ejecuta la misma acción de Pinia que Cuenta y vuelve a Login.
+- **Corrección de navegación.** Ionic puede mantener montada la página de sesión privada al cambiar de pestaña. Su observador de sesión redirige únicamente si esa página sigue siendo la ruta activa. Así se respeta el destino del cierre de sesión desde Obras.
+- **Comprobación.** Las pruebas cubren la raíz con y sin sesión, los enlaces públicos, las guardias, el cierre desde Obras usando Express y el intento de recuperar una ruta privada con Atrás. [Informe de validación](../E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil)

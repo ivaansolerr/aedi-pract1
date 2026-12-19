@@ -79,7 +79,7 @@ onIonViewWillEnter(() => {
 watch(
   () => authStore.isAuthenticated,
   (authenticated) => {
-    if (!authenticated) {
+    if (!authenticated && router.currentRoute.value.name === 'PrivateSession') {
       void router.replace('/tabs/account');
     }
   },

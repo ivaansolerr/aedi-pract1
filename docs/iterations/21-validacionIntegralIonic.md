@@ -151,3 +151,7 @@ Validar el funcionamiento completo del frontend Ionic Vue desarrollado en las it
 ## COMMITS RELACIONADOS
 
 - "8088a0d2a88d451b779c2174c61c16749e03b712"
+
+## Revisión posterior al desarrollo
+
+El informe registra la regresión automatizada de la revisión final. El vídeo del iPhone físico muestra el CRUD completo usando la versión pública anterior a las correcciones. [Informe de validación](../E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil)

@@ -58,7 +58,7 @@ describe('TabsLayout.vue y router', () => {
   it('resuelve redirecciones y rutas hijas bajo /tabs', async () => {
     await router.push('/');
     await router.isReady();
-    expect(router.currentRoute.value.fullPath).toBe('/tabs/home');
+    expect(router.currentRoute.value.fullPath).toBe('/login');
 
     await router.push('/tabs/works');
     expect(router.currentRoute.value.name).toBe('Works');

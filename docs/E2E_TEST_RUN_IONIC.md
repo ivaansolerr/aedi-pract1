@@ -65,3 +65,38 @@ Validación del 17 de diciembre de 2026 sobre `8088a0d` con los cambios de la it
 | Publicación desde Debates | El selector permite elegir una obra fuera de su primera página y publicar en ella. | Se cargó una segunda página de obras, se eligió la obra objetivo y Express devolvió `201` para esa obra. | Superada |
 
 Regresión de la iteración 22. Pasaron 95 pruebas del backend, 62 de Vue y 86 de Ionic. En Playwright se verificaron 17 casos con peticiones interceptadas y 11 contra Express, entre las ejecuciones de regresión y los reintentos de los casos nuevos. También pasaron el lint, el tipado y la compilación de Ionic y el build de Vue.
+
+## Revisión final de la entrega móvil
+
+### Regresión automatizada local
+
+Se ejecutó en una copia temporal con Node.js 26.15.0. Las suites con servidor usaron Express en memoria y direcciones locales.
+
+| Comprobación | Resultado |
+|---|---|
+| Backend y Vue | 99 pruebas de backend y 62 de Vue. Build de Vue correcto. |
+| Ionic | 107 pruebas unitarias. ESLint, Prettier, `typecheck:e2e` y los builds web y Android completados. |
+| Playwright Ionic | 18 recorridos con respuestas controladas, incluida la entrada al login y la compartición desde fichas públicas. |
+| Playwright contra Express | 12 recorridos. Incluyen logout desde Obras, limpieza de sesión, Atrás, protección de escrituras, autoría de debates y comentarios con seguimiento. |
+| PWA | 4 recorridos. Incluyen arranque del login sin conexión, reintento, caché, actualización, portapapeles y evento push con apertura del debate en Chromium. |
+| Android | Se recuperó la plataforma desde Git, se sincronizó con Capacitor y Gradle generó el APK de depuración en modo offline. Se verificaron el paquete, los recursos Ionic, la presencia de Capacitor Share y la ausencia del Service Worker en el APK. |
+
+El primer recorrido de logout desde Obras detectó una redirección que partía de la pantalla de sesión privada conservada por Ionic. Después de limitarla a la ruta activa, la suite contra Express pasó completa.
+
+### Resultados manuales en un iPhone físico
+
+El 19 de diciembre de 2026 se grabaron tres recorridos en un iPhone físico con la [PWA pública instalada](https://debatesficcion.duckdns.org/) y su backend Express. Los vídeos prueban la versión desplegada antes de las correcciones de la revisión final. Por ejemplo, el login y el cierre de sesión del CRUD pasan por Cuenta. El modelo, la versión exacta de iOS y el commit del despliegue no constan en las grabaciones. Para repetir los recorridos, usar las [instrucciones de cuentas y datos de prueba](DATOS_EJEMPLO.md) y el [procedimiento de Web Push con dos cuentas](PUSH_NOTIFICATIONS.md#validación-reproducible).
+
+| Comprobación | Resultado esperado | Resultado observado y evidencia |
+|---|---|---|
+| CRUD móvil con Express | Iniciar sesión, crear una obra, localizarla en Obras, abrir su ficha, editarla, borrarla y cerrar sesión. | **Superada en la versión grabada.** Un solo vídeo muestra el login, la creación de una serie, el teclado numérico, la búsqueda y el filtro, la ficha, el título actualizado en el catálogo, el borrado y la vuelta a Cuenta como visitante. [CRUD completo](evidence/iphone/crud-completo.mp4) |
+| PWA instalada y pérdida de conexión | Abrir la PWA instalada, mantener la interfaz al quedarse sin red, avisar del fallo al consultar el catálogo y recuperarse al reconectar. | **Superada en la versión grabada.** La app abre desde el icono. Al activar el modo avión con la app abierta aparecen «Sin conexión» y el mensaje de error del catálogo. Al restaurar la red vuelve a mostrarse el catálogo operativo. El arranque en frío sin red se comprobó en la suite de PWA en Chromium. [PWA sin conexión](evidence/iphone/pwa-sin-conexion.mp4) |
+| Web Push | Recibir en segundo plano un aviso de un nuevo comentario en un debate seguido y abrir su ficha desde el aviso. | **Superada en la versión grabada.** El vídeo muestra Web Push activo y el seguimiento del debate. En la pantalla de inicio aparece el aviso y, al tocarlo, se abre el debate con el nuevo comentario de otra cuenta. El vídeo se centra en el iPhone receptor. [Notificación push](evidence/iphone/notifiaciones-push.mp4) |
+
+La regresión automatizada de la sección anterior corresponde al código de la revisión final, todavía sin desplegar. La denegación del permiso push, la desvinculación al cerrar sesión y el botón Atrás tras el logout no se observan en estas grabaciones.
+
+### Evidencia en Android
+
+El estudiante instaló el APK release definitivo en un emulador **Pixel 2 con Android 14 (API 34)** y confirmó el login inicial al abrir sin sesión, la carga del catálogo desde el backend público y la compartición mediante el selector nativo de Android. [APK probado y resultados](CAPACITOR_ANDROID.md#verificación-del-apk-release-definitivo)
+
+El [vídeo de Android](evidence/android/prueba-android.mp4) corresponde al APK anterior y muestra el selector nativo al compartir una obra y un debate publicados.

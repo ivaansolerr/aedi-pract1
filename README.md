@@ -1,10 +1,18 @@
 # Aplicación Web de Obras y Debates de Ficción
 
-> **Asignatura**: Aplicaciones Distribuidas en Internet (AEDI)  
-> **Práctica 4**: Desarrollo del frontend con un framework JavaScript  
+> **Asignatura**: Aplicaciones Distribuidas en Internet (AEDI)
+>
+> **Práctica**: Aplicaciones web en dispositivos móviles con Ionic Vue
+>
 > **Metodología**: Spec-Driven Development (SDD) con asistencia de IA  
 
----
+## Acceso y recorrido de corrección
+
+- [PWA pública de Debates de Ficción](https://debatesficcion.duckdns.org/). La URL corresponde al despliegue existente. Las correcciones de esta revisión están en el código de la entrega y siguen pendientes de publicación.
+- Para repetir el CRUD en local, usa la cuenta demo de la sección 6 y busca por el título de la obra que acabas de crear. Para probar filtros, paginación, debates y Web Push con dos cuentas, sigue la [guía de datos de ejemplo](docs/DATOS_EJEMPLO.md) y el [recorrido de Web Push](docs/PUSH_NOTIFICATIONS.md#validación-reproducible).
+- **iPhone físico, versión pública anterior a la revisión final.** [CRUD completo](docs/evidence/iphone/crud-completo.mp4) · [PWA sin conexión](docs/evidence/iphone/pwa-sin-conexion.mp4) · [Web Push](docs/evidence/iphone/notifiaciones-push.mp4).
+- **Android.** [Vídeo de Capacitor Share del APK anterior](docs/evidence/android/prueba-android.mp4) · [APK release definitivo y verificación](docs/CAPACITOR_ANDROID.md#verificación-del-apk-release-definitivo).
+- [Resultados automatizados de la última revisión y resultados manuales de la versión desplegada](docs/E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil).
 
 ## 1. Descripción del Proyecto
 
@@ -13,28 +21,29 @@ Esta plataforma web permite a los usuarios explorar, buscar, crear, editar y eli
 El sistema consta de:
 1. **Backend REST API**: Desarrollado en Node.js con Express, PostgreSQL / memoria y autenticación JWT.
 2. **Frontend Principal (`/frontend-vue`)**: Desarrollado con **Vue 3** (Composition API `<script setup>`), **Vite**, **Vue Router 4**, **Pinia**, y la biblioteca de componentes **PrimeVue 4**.
-3. **Frontend Móvil (`/frontend-ionic`)**: Desarrollado con **Ionic Vue**, **TypeScript**, **Pinia** y **Axios**. El catálogo y la ficha son públicos y el inicio de sesión habilita la creación, edición y eliminación de obras.
+3. **Frontend Móvil (`/frontend-ionic`)**: Desarrollado con **Ionic Vue**, **TypeScript**, **Pinia** y **Axios**. La entrada principal muestra el login cuando no hay sesión. Los enlaces directos a fichas de obras y debates son públicos. La sesión habilita las escrituras y se puede cerrar desde Obras o Cuenta.
 
 ---
 
 ## 2. Enlaces Rápidos a la Documentación SDD
 
-Toda la documentación metodológica del proyecto se encuentra en el directorio [`docs/`](file:///c:/Users/ivans/Desktop/aedi-pract1/docs):
-- [**`docs/ARCHITECTURE.md`**](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/ARCHITECTURE.md): Arquitectura detallada del backend, base de datos y frontend (componentes, Pinia, router, servicios y flujo de datos).
-- [**`docs/E2E_TEST_RUN.md`**](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/E2E_TEST_RUN.md): Recorrido manual completo paso a paso con el backend real (matriz de comprobaciones, entradas y resultados obtenidos).
-- [**`docs/AI_SUMMARY.md`**](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/AI_SUMMARY.md): Registro acumulativo del uso, análisis crítico y validación de las propuestas de IA.
-- [**`docs/iterations/`**](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations):
-  - [Iteración 11: Setup Frontend, Axios y Autenticación con Pinia](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/11-setupFrontendYAuth.md)
-  - [Iteración 12: Catálogo de Obras, Búsqueda y Paginación Server-Side](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/12-catalogoObrasYPaging.md)
-  - [Iteración 13: Detalle de Obra, Creación, Edición y Confirmación de Borrado](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/13-detalleYCrud.md)
-  - [Iteración 14: Gestión del Recurso Secundario (Debates y Autoría)](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/14-debatesFront.md)
-  - [Iteración 15: Setup Frontend Ionic, TypeScript, Pinia, Axios y Capacitor](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/15-setupFrontendIonic.md)
-  - [Iteración 16: Autenticación Móvil Ionic con Guards y Persistencia](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/16-autenticacionIonic.md)
-  - [Iteración 17: Catálogo de Obras Móvil con Búsqueda, Filtros y Paginación Infinita](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/iterations/17-catalogoObrasIonic.md)
+Toda la documentación metodológica del proyecto se encuentra en el directorio [`docs/`](docs):
+- [**`docs/ARCHITECTURE.md`**](docs/ARCHITECTURE.md): Arquitectura detallada del backend, base de datos y frontend (componentes, Pinia, router, servicios y flujo de datos).
+- [**`docs/E2E_TEST_RUN.md`**](docs/E2E_TEST_RUN.md): Recorrido manual completo paso a paso con el backend real (matriz de comprobaciones, entradas y resultados obtenidos).
+- [**`docs/AI_SUMMARY.md`**](docs/AI_SUMMARY.md): Registro acumulativo del uso, análisis crítico y validación de las propuestas de IA.
+- [**`docs/iterations/`**](docs/iterations):
+  - [Iteración 11: Setup Frontend, Axios y Autenticación con Pinia](docs/iterations/11-setupFrontendYAuth.md)
+  - [Iteración 12: Catálogo de Obras, Búsqueda y Paginación Server-Side](docs/iterations/12-catalogoObrasYPaging.md)
+  - [Iteración 13: Detalle de Obra, Creación, Edición y Confirmación de Borrado](docs/iterations/13-detalleYCrud.md)
+  - [Iteración 14: Gestión del Recurso Secundario (Debates y Autoría)](docs/iterations/14-debatesFront.md)
+  - [Iteración 15: Setup Frontend Ionic, TypeScript, Pinia, Axios y Capacitor](docs/iterations/15-setupFrontendIonic.md)
+  - [Iteración 16: Autenticación Móvil Ionic con Guards y Persistencia](docs/iterations/16-autenticacionIonic.md)
+  - [Iteración 17: Catálogo de Obras Móvil con Búsqueda, Filtros y Paginación Infinita](docs/iterations/17-catalogoObrasIonic.md)
   - [Iteración 18: Detalle de obra en Ionic](docs/iterations/18-detalleObraIonic.md)
   - [Iteración 19: Creación y edición de obras en Ionic](docs/iterations/19-creacionEdicionObrasIonic.md)
   - [Iteración 20: Eliminación de obras en Ionic](docs/iterations/20-eliminacionObrasIonic.md)
   - [Iteración 21: Validación integral de Ionic](docs/iterations/21-validacionIntegralIonic.md)
+  - [Iteración 22: Debates y navegación por pestañas](docs/iterations/22-debatesIonic.md)
   - [Iteración 23: PWA instalable y despliegue](docs/iterations/23-pwaDespliegueIonic.md)
   - [Iteración 24: Aplicación nativa con Capacitor](docs/iterations/24-capacitorAppNativa.md)
   - [Iteración 25: Web Push y seguimiento de debates](docs/iterations/25-notificacionesPush.md)
@@ -47,7 +56,7 @@ Toda la documentación metodológica del proyecto se encuentra en el directorio 
 
 ## 3. Prerrequisitos
 
-- **Node.js**: 20.19.x o posterior dentro de la rama 20, o 22.12.0 o posterior, según el requisito de Vite en Ionic (`node -v`).
+- **Node.js**: 24.15.0 o posterior dentro de la rama 24, o 26.0.0 o posterior, para ejecutar también el lint y las pruebas de Ionic y las herramientas de Capacitor (`node -v`).
 - **npm**: Versión 9.x o superior (`npm -v`).
 
 ---
@@ -61,7 +70,7 @@ El backend corre por defecto en el puerto **4000**.
 cd backend
 
 # Instalar dependencias
-npm install
+npm ci
 
 # Iniciar el servidor
 npm start
@@ -74,7 +83,7 @@ npm start
 cd frontend-vue
 
 # Instalar dependencias
-npm install
+npm ci
 
 # Iniciar servidor de desarrollo Vite
 npm run dev
@@ -87,7 +96,7 @@ npm run dev
 cd frontend-ionic
 
 # Instalar dependencias
-npm install
+npm ci
 
 # Iniciar servidor de desarrollo Vite
 npm run dev
@@ -100,7 +109,7 @@ Para abrir Ionic desde un móvil de la misma red, deja Express en ejecución y u
 VITE_API_BASE_URL=http://IP_DEL_EQUIPO:4000/api npm run dev -- --host 0.0.0.0
 ```
 
-En el navegador del dispositivo, abre `http://IP_DEL_EQUIPO:8100`. La tarjeta **Estado del servidor** debe mostrar **Backend conectado**. En un emulador Android estándar puedes usar `10.0.2.2` en ambas URLs para acceder al anfitrión.
+En el navegador del dispositivo, abre `http://IP_DEL_EQUIPO:8100`. Verás el login si no hay sesión. Tras iniciar sesión, abre **Inicio**. La tarjeta **Estado del servidor** debe mostrar **Backend conectado**. En un emulador Android estándar puedes usar `10.0.2.2` en ambas URLs para acceder al anfitrión.
 
 ---
 
@@ -128,7 +137,7 @@ Existe una plantilla en `frontend-ionic/.env.example`:
 VITE_API_BASE_URL=http://localhost:4000/api
 ```
 
-El build de producción de Ionic requiere `VITE_API_BASE_URL` con una URL HTTPS terminada en `/api`. La [guía de despliegue](docs/PWA_DEPLOYMENT.md) describe la configuración de Caddy, Express y PostgreSQL. La URL pública queda pendiente de un servidor y un dominio.
+El build de producción de Ionic requiere `VITE_API_BASE_URL` con una URL HTTPS terminada en `/api`. La [guía de despliegue](docs/PWA_DEPLOYMENT.md) describe la configuración de Caddy, Express y PostgreSQL. El despliegue existente está disponible en el enlace público al principio de esta página.
 
 ---
 
@@ -143,6 +152,8 @@ El backend de desarrollo crea una cuenta demo para las pruebas locales.
 | **Nombre de usuario** | `ana` |
 
 > Al iniciar sesión con este usuario, se habilitan las opciones para crear nuevas obras, editar obras existentes, eliminar obras (con diálogo modal destructivo de confirmación) y publicar o borrar debates propios.
+
+Para preparar la validación final de búsqueda, filtros, paginación y debates, consulta la [guía de carga de datos de ejemplo](docs/DATOS_EJEMPLO.md).
 
 ---
 
@@ -164,7 +175,7 @@ npm test
 ```
 
 ### 7.3. Pruebas Manuales End-to-End con Backend Real
-El recorrido completo del flujo funcional (Login -> Crear Obra -> Localizar en catálogo con búsqueda y paginación -> Consultar detalle -> Crear debate -> Eliminar debate -> Editar obra -> Eliminar obra con confirmación -> Logout) está documentado paso a paso con tabla de resultados en [**`docs/E2E_TEST_RUN.md`**](file:///c:/Users/ivans/Desktop/aedi-pract1/docs/E2E_TEST_RUN.md).
+El recorrido completo del flujo funcional (Login -> Crear Obra -> Localizar en catálogo con búsqueda y paginación -> Consultar detalle -> Crear debate -> Eliminar debate -> Editar obra -> Eliminar obra con confirmación -> Logout) está documentado paso a paso con tabla de resultados en [**`docs/E2E_TEST_RUN.md`**](docs/E2E_TEST_RUN.md).
 
 ### 7.4. Pruebas de Ionic
 
@@ -173,6 +184,7 @@ Instala las dependencias de `backend`, `frontend-ionic` y `frontend-vue` para ej
 ```bash
 npx playwright install chromium
 npm run lint
+npm run typecheck:e2e
 VITE_API_BASE_URL=https://debates.example.org/api npm run build
 npm run test:unit
 npm run test:e2e
@@ -186,21 +198,19 @@ npm run test:e2e:pwa
 
 ---
 
-## 8. Relación de Apartados Adicionales Implementados (+2,0 Puntos)
+## 8. Apartados adicionales de Ionic
 
-La aplicación cubre los cuatro apartados adicionales principales propuestos en la rúbrica oficial de la práctica (hasta 2 puntos):
+| Apartado | Máximo | Implementación y evidencia |
+| --- | ---: | --- |
+| Recurso secundario con pestañas | 1 | La pestaña Debates tiene listado, ficha, creación y borrado. Express comprueba la autoría del borrado. [Iteración 22](docs/iterations/22-debatesIonic.md) |
+| PWA instalable y desplegada | 1 | Manifiesto, iconos, Service Worker, arranque sin conexión y actualización con confirmación. [Instalación y validación](docs/PWA_DEPLOYMENT.md) |
+| Notificaciones push | 1 | Express notifica a los seguidores cuando comenta otra cuenta. El permiso se solicita desde Cuenta y el cierre de sesión desvincula el dispositivo. [Configuración y evidencias](docs/PUSH_NOTIFICATIONS.md) |
+| App nativa y API del dispositivo | 1 | Android con Capacitor Share desde las fichas de obras y debates. La web puede usar Web Share o el portapapeles. [Regeneración y pruebas de Android](docs/CAPACITOR_ANDROID.md) |
 
-| Apartado Adicional | Puntuación | Detalle de Implementación |
-| :--- | :---: | :--- |
-| **Búsqueda integrada con la paginación** | **+0,5 pt** | Implementado en `WorksFilterBar.vue` y `works.js`. La búsqueda envía los criterios al backend (`GET /api/works?search=...&page=...&limit=...`) con debounce de 300 ms, sincroniza la paginación a la página 1 ante cada búsqueda, muestra estados de sin resultados y botón para restablecer filtros. |
-| **Navegación mediante un router** | **+0,5 pt** | Implementado en `src/router/index.js` con **Vue Router 4** en modo HTML5 History (`/`, `/works`, `/works/new`, `/works/:id`, `/works/:id/edit`, `/login`). Soporta navegación atrás/adelante coherente, URLs amigables y guardia global de navegación (`router.beforeEach`) con redirección segura `?redirect=...`. |
-| **Biblioteca de componentes UI** | **+0,5 pt** | Integración transversal de **PrimeVue 4** con preset **Aura** y **PrimeIcons**. Uso de `DataTable`, `Card`, `Tag`, `Button`, `InputText`, `Select`, `Paginator`, `ProgressBar`, `Toast` (con `ToastService`) y `ConfirmDialog` (con `ConfirmationService`). |
-| **Gestión de un recurso secundario** | **+0,5 pt** | Implementado en `WorkDebatesSection.vue`, `DebateCard.vue` y `debates.js`. Permite listar debates asociados a una obra, crear debates con validación y eliminarlos con confirmación. Incorpora **regla estricta de autoría**: únicamente el creador del debate visualiza el botón de borrado (`authStore.user.id === debate.user_id`). |
+## 9. Limitaciones y preparación del ZIP
 
----
-
-## 9. Limitaciones Conocidas
-
-1. **Registro de usuarios y edición de perfil en frontend**: El backend dispone de los endpoints correspondientes (`POST /api/auth/register`, etc.), pero la interfaz del frontend se ha centrado en el flujo de inicio de sesión con usuarios existentes, como permite explícitamente el enunciado.
-2. **Mensajería privada en tiempo real**: Los mensajes directos y notificaciones en tiempo real vía Supabase Realtime forman parte de la arquitectura base del backend desarrollada en la práctica 1 y se reservan para etapas posteriores de integración completa.
-
+- En Ionic, la creación de cuentas de prueba se hace mediante la API. El registro, la edición de perfil, los contactos y los mensajes privados quedan fuera de la interfaz móvil.
+- La PWA puede abrir su interfaz sin conexión después de la primera carga. Los datos del catálogo, el acceso con credenciales y las escrituras requieren conexión. Web Push se usa desde un navegador compatible con la PWA. El APK Android conserva los comentarios y el seguimiento.
+- La cuenta demo local sirve para el backend con datos de desarrollo. Para el despliegue público, usa las instrucciones de la guía de datos de ejemplo para preparar cuentas de prueba. Mantén fuera del ZIP las credenciales privadas, los archivos de entorno locales y las claves de firma.
+- Incluye los fuentes, los archivos de dependencias, la documentación SDD, las evidencias, los scripts de datos de ejemplo y el directorio `.git`. Excluye `node_modules`, `dist`, resultados de pruebas, artefactos de compilación y el proyecto Android regenerable. El procedimiento de Android recupera las personalizaciones desde el historial Git incluido en la entrega. [Regenerar Android](docs/CAPACITOR_ANDROID.md#regenerar-el-proyecto-android)
+- Antes de empaquetar, comprueba los resultados y las evidencias aún pendientes en el [informe de validación móvil](docs/E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil).

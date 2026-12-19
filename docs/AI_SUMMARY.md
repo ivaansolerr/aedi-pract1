@@ -54,3 +54,9 @@
 
 # Valoración personal
     - La IA agiliza significativamente la escritura de componentes y la estructura inicial de las iteraciones, pero requiere una dirección técnica rigurosa: definir con precisión la arquitectura desacoplada, forzar validaciones de dominio y autoría, y corregir manualmente los entornos de prueba unitaria.
+
+## Revisión final de Ionic
+
+- Se usó Codex para contrastar la aplicación, la documentación y las evidencias con el enunciado. El estudiante delimitó la corrección al inicio de sesión, el catálogo, el cierre de sesión y la documentación de entrega.
+- Codex adaptó la redirección de la raíz, añadió `IonList` conservando las tarjetas y conectó la acción de Obras al cierre de sesión existente de Pinia. Se conservaron los enlaces públicos y se ajustaron las expectativas de las pruebas de navegación y PWA.
+- Se reutilizaron las iteraciones 16 y 17 para registrar el cambio de comportamiento. La validación y las evidencias quedan enlazadas desde las iteraciones 21, 23, 24 y 25. Los textos distinguen los resultados de esta revisión de las pruebas anteriores en dispositivos.

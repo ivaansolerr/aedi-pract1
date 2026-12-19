@@ -147,3 +147,7 @@ Implementar un sistema de notificaciones Web Push integrado con la PWA de Debate
 ## COMMITS RELACIONADOS
 
 - "575d6520b5d06d136a228c916b68066270e65df9"
+
+## Revisión posterior al desarrollo
+
+El cierre desde Obras reutiliza la baja de Web Push del store de autenticación. La prueba PWA conserva la comprobación del evento push y de la apertura del debate desde la notificación. El vídeo del iPhone físico muestra la recepción en segundo plano y la apertura del debate en la versión pública anterior a la revisión final. [Evidencia en iPhone](../PUSH_NOTIFICATIONS.md#evidencia-posterior-en-iphone)

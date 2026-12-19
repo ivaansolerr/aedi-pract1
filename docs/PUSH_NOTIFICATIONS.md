@@ -61,3 +61,7 @@ Abrir `http://127.0.0.1:4173` y usar dos cuentas de prueba creadas mediante `POS
 | Ionic y PWA | 107 pruebas unitarias, 18 E2E con peticiones controladas y 4 E2E en la PWA. La suite PWA validó el evento push, el clic, el arranque offline, las exclusiones de caché y la actualización. Pasaron lint, tipado y la compilación web de producción. |
 | Vue y Android | 62 pruebas y build de Vue correctos. El build de Ionic para Android se sincronizó con Capacitor y Gradle generó el APK de depuración sin Service Worker. |
 | PWA instalada en un móvil físico | Pendiente del despliegue público HTTPS. |
+
+## Evidencia posterior en iPhone
+
+En el [vídeo de Web Push](evidence/iphone/notifiaciones-push.mp4), la PWA pública instalada en un iPhone físico muestra las notificaciones activadas y un debate seguido. Con la app en segundo plano, aparece el aviso en la pantalla de inicio. Al tocarlo se abre la ficha, donde se ve el nuevo comentario de otra cuenta. El vídeo corresponde a la versión pública anterior a la revisión final y registra el lado receptor. La denegación del permiso y la desvinculación tras cerrar sesión quedan fuera de ese recorrido grabado. [Informe de la revisión](E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil)

@@ -130,3 +130,8 @@ El catálogo público de Ionic consume `GET /api/works` con búsqueda por títul
 ## COMMITS RELACIONADOS
 
 - "47693b658d26a82bdbdb45b77127add81c24c158"
+
+## Revisión posterior al desarrollo
+
+- **Cambio y motivo.** Se añadió `IonList` al catálogo para cumplir el requisito del enunciado. El contenedor conserva el aspecto, las acciones y la navegación por teclado de las tarjetas. El cierre de sesión desde Obras se registra en la [iteración 16](16-autenticacionIonic.md#revisión-posterior-al-desarrollo).
+- **Comprobación.** Playwright localiza una obra en la lista con Express y revisa paginación, refresco, filtros y conservación de resultados al volver. [Informe de validación](../E2E_TEST_RUN_IONIC.md#revisión-final-de-la-entrega-móvil)

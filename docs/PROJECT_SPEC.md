@@ -54,3 +54,11 @@ La aplicación resuelve la dispersión de comunidades de aficionados al centrali
 - Reproducción o streaming multimedia y lectura directa de libros dentro de la plataforma.
 - Chats grupales privados (la mensajería privada se limita a conversaciones individuales entre dos usuarios).
 - Moderación automatizada de contenido mediante filtros de lenguaje natural avanzados (se gestionará mediante herramientas básicas de reporte/bloqueo de usuarios).
+
+## Alcance de la entrega móvil
+
+- La obra es el recurso principal. La app móvil permite consultar, buscar, filtrar, crear, editar y eliminar obras. El debate es el recurso secundario y dispone de una pestaña para consultar, publicar y borrar los debates propios.
+- La pantalla inicial pide iniciar sesión cuando no hay una sesión guardada. Las fichas compartidas de obras y debates se pueden abrir como visitante. Las escrituras requieren autenticación. El cierre de sesión está disponible desde Obras y Cuenta.
+- La búsqueda móvil usa el título y los filtros de tipo, género y año. El catálogo recupera páginas sucesivas y permite refrescar los resultados.
+- Los miembros pueden comentar y seguir debates. En la PWA pueden activar avisos de nuevos comentarios de otras cuentas en los debates que siguen. La app móvil permite compartir las fichas y la PWA puede abrir su interfaz sin conexión tras la primera carga.
+- El registro puede hacerse mediante la API. La edición de perfil, la consulta de perfiles, los contactos, los bloqueos y la mensajería privada quedan fuera de la interfaz móvil.
